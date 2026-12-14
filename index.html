@@ -1,0 +1,2903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>千寻工作台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      --workbench-topbar-height: 57px;
+      margin: 0;
+      color: #333;
+      background: #f7f7f7;
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    [hidden] { display: none !important; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid #409eff; outline-offset: 2px; }
+    .layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); min-width: 1200px; }
+    .sidebar { height: 100vh; position: sticky; top: 0; overflow: auto; background: #22325a; color: #bfc8dc; }
+    .brand { height: 91px; padding: 22px 15px 24px 18px; display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      color: #48c9ea;
+      display: grid;
+      place-items: center;
+      width: 37px;
+      height: 37px;
+      border: 2px solid #48c9ea;
+      border-radius: 50%;
+      font: italic bold 23px/1 sans-serif;
+    }
+    .brand-name { color: #50d4f6; font-size: 17px; font-style: italic; font-weight: 800; white-space: nowrap; }
+    .brand-name span { color: #ffd443; }
+    .brand small { display: block; font-size: 10px; line-height: 12px; }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 56px;
+      padding: 0 23px;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      width: 100%;
+      text-align: left;
+    }
+    button.nav-group { color: #fff; font-weight: 600; }
+    .nav-icon { width: 17px; text-align: center; color: #7e8ba8; }
+    .arrow {
+      width: 6px;
+      height: 6px;
+      margin-left: auto;
+      border-right: 1px solid #75819c;
+      border-bottom: 1px solid #75819c;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    [aria-expanded="true"] .arrow { transform: translateY(2px) rotate(225deg); }
+    .submenu { display: grid; gap: 10px; padding: 10px 12px; background: #111b3b; }
+    .submenu a, .submenu span { padding-left: 44px; line-height: 42px; border-radius: 6px; white-space: nowrap; }
+    .submenu a:hover { color: #fff; background-color: #23335b; }
+    .submenu [aria-current="page"] { color: #fff; font-weight: 600; background: linear-gradient(90deg, #263cf5, #3ba6fa); }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 17px;
+      height: var(--workbench-topbar-height);
+      padding: 0 20px;
+      background: #fff;
+      border-bottom: 1px solid #e7e7e7;
+      box-shadow: 0 1px 3px #0001;
+    }
+    .topbar-icon { color: #111; font-size: 22px; line-height: 1; }
+    .topbar-title { padding-left: 16px; border-left: 1px solid #d6d8dd; font-size: 18px; font-weight: 600; }
+    .account { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #666; }
+    .avatar { width: 30px; line-height: 30px; text-align: center; background: #409eff; border-radius: 50%; color: #fff; }
+    .logout { margin-left: 10px; color: #2687ff; }
+    main { padding: 0 26px 20px 20px; }
+    .breadcrumb { padding: 11px 0 12px; color: #999; font-weight: 600; }
+    .panel { padding: 25px 20px 20px; background: #fff; border-radius: 2px; }
+    .toolbar { display: flex; align-items: center; }
+    .search-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 280px;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid #d8dce6;
+      border-radius: 4px 0 0 4px;
+      color: #a8b0bf;
+      font-size: 13px;
+    }
+    .search-box small { color: #888; font-size: 12px; }
+    .button { display: inline-block; padding: 0 12px; line-height: 30px; border-radius: 3px; font-weight: 600; }
+    .search-button { min-width: 80px; color: #fff; background: #397bff; text-align: center; }
+    .add-group { margin-left: auto; color: #fff; background: #42b300; }
+    .count { display: inline-block; padding: 3px 12px; border-radius: 20px; background: #dbf3d0; color: #31a600; font-size: 12px; }
+    .summary { display: flex; align-items: center; gap: 10px; margin: 20px 0; font-size: 16px; font-weight: 600; }
+    .summary .count { font-size: 14px; }
+    .tag-group {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 20px;
+      min-height: 95px;
+      margin-bottom: 20px;
+      padding: 20px;
+      border: 1px solid #ccd0dc;
+      border-radius: 4px;
+    }
+    .tag-group h2 {
+      position: relative;
+      margin: 0 0 12px;
+      padding-left: 15px;
+      font-size: 14px;
+      line-height: 17px;
+    }
+    .tag-group h2::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 6px;
+      height: 16px;
+      background: linear-gradient(#3ba6fa, #263cf5);
+    }
+    .tags { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+    .tag { padding: 4px 10px; border-radius: 4px; color: #2186ff; background: #ebf2ff; }
+    .tag-add { padding: 3px 10px; margin-right: 10px; border: 1px solid #337bff; border-radius: 4px; color: #337bff; }
+    .tag-actions { align-self: center; display: flex; gap: 12px; color: #397bff; }
+    .delete { color: #ff4848; }
+    .operations { --border: #e8ebf1; --muted: #606a7b; --blue: #286cf0; }
+    .operations h2, .operations h3 { color: #233047; line-height: 1.4; }
+    .operations h2 { margin: 0; font-size: 18px; }
+    .operations h3 { margin: 0; font-size: 15px; }
+    .operations .muted { color: var(--muted); font-size: 13px; }
+    .workspace { background: #fff; border-radius: 4px; }
+    .workspace-tabs { display: flex; gap: 28px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+    .workspace-tabs a { padding: 15px 2px 13px; border-bottom: 2px solid transparent; color: var(--muted); }
+    .workspace-tabs [aria-current="page"] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+    .workspace-content { padding: 24px; }
+    .field {
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid #d6dde7;
+      border-radius: 4px;
+      background: #fff;
+      color: #233047;
+      font: inherit;
+    }
+    .demo-identity { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .demo-identity .field { width: 245px; }
+    .action {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 34px;
+      padding: 5px 13px;
+      border: 1px solid #d6dde7;
+      border-radius: 4px;
+      background: #fff;
+      color: #344055;
+    }
+    .action:hover { border-color: var(--blue); color: var(--blue); }
+    .action.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .action.primary:hover { background: #205fd7; }
+    .action.danger { background: #ff4848; border-color: #ff4848; color: #fff; }
+    .action.danger:hover { background: #e43e3e; border-color: #e43e3e; color: #fff; }
+    .action:disabled, .action:disabled:hover { background: #f0f2f5; border-color: #d6dde7; color: #8993a3; cursor: not-allowed; }
+    .send-target { padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .send-target summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+    .send-target .detail-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0 0; }
+    .send-target .form-error { margin: 8px 0; }
+    .send-preview-notice { margin: 14px 0 0; }
+
+    .text-action { padding: 0; border: 0; background: none; color: var(--blue); cursor: pointer; text-align: left; }
+    .text-action:hover { text-decoration: underline; }
+    .group-table-scroll { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th { background: #f5f7fa; color: #49556a; font-weight: 600; white-space: nowrap; }
+    .data-table td, .data-table th { padding: 13px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .data-table tbody tr:hover { background: #fafcff; }
+    .data-table td:first-child { font-weight: 600; }
+    .data-table td:last-child { white-space: nowrap; }
+    .data-table time { white-space: nowrap; }
+    .group-row-actions { display: flex; align-items: center; gap: 12px; }
+    .pill { display: inline-block; border-radius: 4px; padding: 2px 7px; background: #f0f2f5; color: #566275; font-size: 12px; white-space: nowrap; }
+    .pill.good { background: #eaf7ed; color: #237b42; }
+    .pill.warn { background: #fff2e6; color: #a65213; }
+    .pill.bad { background: #fdecec; color: #ad2e35; }
+    .pill.info { background: #eaf2ff; color: #245ec2; }
+    .empty { padding: 30px 12px; text-align: center; color: var(--muted); }
+    .data-table .empty { padding: 32px 12px; font-weight: normal; }
+    .config-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; }
+    .scene-nav { border-right: 1px solid var(--border); padding-right: 16px; }
+    .scene-nav h3 { margin: 1px 0 10px; }
+    .scene-nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; padding: 9px 10px; border-radius: 4px; color: #49556a; white-space: nowrap; }
+    .scene-nav .pill { flex-shrink: 0; font-weight: normal; }
+    .scene-nav a:hover { background: #f5f7fa; }
+    .scene-nav [aria-current="page"] { background: #eaf2ff; color: var(--blue); font-weight: 600; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .config-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 9px 12px; border-radius: 4px; background: #f1f6ff; }
+    .scene-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-action { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; }
+    .icon-action:hover { background: #eaf2ff; }
+    #scene-settings > .section-heading { margin-bottom: 20px; }
+    .scene-card { border: 1px solid #d8dfe8; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 2px 5px #23304708; }
+    .scene-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: 22px 24px; background: #f7f9fc; }
+    .scene-config-summary { display: grid; gap: 8px; margin: 0; }
+    .scene-config-summary div { display: flex; gap: 12px; }
+    .scene-config-summary dt { flex-shrink: 0; }
+    .scene-config-summary dd { margin: 0; color: #344055; }
+    .scene-card-header > .scene-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .scene-template-section { padding: 24px; border-top: 1px solid #e0e5ed; background: #fff; }
+    .template-panel-empty { margin: 0; }
+    .message-template-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .message-template-block { min-width: 0; border: 1px solid #dfe5ee; border-radius: 6px; background: #fff; overflow: hidden; }
+    .message-template-block > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 12px 16px; background: #f3f6fa; border-bottom: 1px solid #e5eaf1; }
+    .message-template-block h4 { margin: 0; color: #233047; font-size: 14px; }
+    .message-template-block .scene-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .message-template-block .preview-box { margin: 0; padding: 18px 16px 22px; background: #fff; border-radius: 0; line-height: 1.85; }
+    .preview-box {
+      margin: 8px 0 12px;
+      padding: 12px 14px;
+      background: #f5f7fa;
+      border-radius: 4px;
+      color: #344055;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .operations dialog {
+      width: min(760px, calc(100vw - 64px));
+      max-width: none;
+      max-height: calc(100vh - 64px);
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      color: #344055;
+      box-shadow: 0 12px 40px #182c5333;
+    }
+    .operations dialog::backdrop { background: #1628485c; }
+    .operations #delete-group-tag-dialog { width: min(480px, calc(100vw - 64px)); }
+    #delete-group-tag-dialog .dialog-body { padding: 24px; }
+    #delete-group-tag-title { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+    #delete-group-tag-description { margin: 0; line-height: 1.7; }
+    #delete-group-tag-dialog .dialog-footer { padding: 0 24px 24px; border-top: 0; }
+    .operations #settings-editor:has(.employee-select) { overflow: visible; }
+    #settings-editor:has(.employee-select) .dialog-heading { border-radius: 8px 8px 0 0; }
+    #settings-editor:has(.employee-select) .dialog-footer { border-radius: 0 0 8px 8px; background: #fff; }
+    .operations #message-history { width: min(1180px, calc(100vw - 64px)); }
+    .history-toolbar { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+    .history-toolbar label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+    .history-toolbar .field { min-width: 170px; }
+    .history-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .history-tabs button { padding: 10px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); }
+    .history-tabs button[aria-pressed="true"] { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+    .history-summary { margin: 0 auto 0 0; color: var(--muted); }
+    .history-table { table-layout: fixed; }
+    .history-table td { overflow-wrap: anywhere; }
+    .history-table td:first-child { font-weight: normal; font-size: 12px; }
+    .history-table td:last-child { white-space: normal; }
+    .history-table .muted { display: block; margin-top: 4px; }
+    .history-table .text-action:disabled { color: #a3acba; cursor: not-allowed; text-decoration: none; }
+    .history-row-actions { display: flex; gap: 12px; align-items: center; }
+    .history-detail td { padding: 18px 24px; background: #f8faff; }
+    .history-detail .preview-box { margin: 8px 0 16px; background: #fff; }
+    .history-attempts { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
+    .history-attempts li { margin-top: 6px; }
+    #message-history .dialog-footer { position: sticky; bottom: 0; background: #fff; }
+    .operations #hosted-groups-dialog { width: min(1200px, calc(100vw - 64px)); }
+    #hosted-groups-dialog .detail-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hosted-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 16px; }
+    .hosted-pagination .action { min-width: 32px; }
+    .hosted-pagination .action[aria-current="page"] { color: var(--blue); border-color: var(--blue); }
+    .hosted-pagination .action:disabled { color: #a3acba; cursor: not-allowed; background: #f5f7fa; }
+    .operations .group-drawer {
+      width: min(680px, calc(100vw - 48px));
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0 0 0 auto;
+      border-radius: 0;
+    }
+    .dialog-heading {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 22px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+    .dialog-close { padding: 0 6px; border: 0; background: transparent; color: #596579; font-size: 23px; line-height: 1; }
+    .dialog-body { padding: 18px 22px 22px; }
+    .detail-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+    .detail-meta dt { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+    .detail-meta dd { margin: 0; }
+    .detail-section { padding: 15px 0; border-top: 1px solid var(--border); }
+    .detail-section p { margin: 8px 0 0; }
+    .drawer-group-name { margin: 0 0 14px; font-weight: 600; }
+    .group-basics h3 { margin-bottom: 12px; }
+    .dialog-footer.group-form-actions { position: sticky; bottom: 0; padding: 12px 0 0; background: #fff; }
+    .group-form-actions .action:disabled { border-color: #d6dde7; background: #f0f2f5; color: #667184; cursor: default; }
+    .detail-scene { margin-top: 9px; border: 1px solid var(--border); border-radius: 4px; }
+    .detail-scene summary { padding: 9px 12px; cursor: pointer; font-weight: 600; }
+    .detail-scene-config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-top: 1px solid var(--border); }
+    .send-record { margin-top: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .send-record summary { cursor: pointer; }
+    .send-record .pill { margin-left: 6px; }
+    .send-record .preview-box { margin-bottom: 4px; }
+    .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .editor-grid > div { min-width: 0; }
+    .message-editor { min-height: 242px; max-height: 380px; margin-top: 6px; padding: 10px 12px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; cursor: text; }
+    .message-editor:focus { border-color: var(--blue); outline: 2px solid #286cf01a; outline-offset: 0; }
+    .message-editor[aria-invalid=true] { border-color: #ad2e35; }
+    .message-variable { display: inline-block; margin: 0 2px; padding: 0 6px; border: 1px solid #cbdcff; border-radius: 4px; background: #edf4ff; color: #245dbe; font-size: 12px; line-height: 1.7; vertical-align: baseline; white-space: nowrap; cursor: default; user-select: all; }
+    .wecom-preview { margin-top: 6px; min-height: 242px; border: 1px solid #e0e3e8; border-radius: 6px; background: #ededed; overflow: hidden; }
+    .wecom-preview-header { padding: 10px 14px; border-bottom: 1px solid #ddd; color: #222; font-weight: 500; }
+    .wecom-message { display: flex; align-items: flex-start; gap: 10px; padding: 16px 12px 24px; }
+    .wecom-avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 5px; color: #fff; background: #3985e8; }
+    .wecom-message-content { min-width: 0; }
+    .wecom-sender { margin-bottom: 5px; color: #777; font-size: 12px; }
+    .wecom-bubble { position: relative; min-height: 38px; padding: 10px 12px; border: 1px solid #e3e3e3; border-radius: 4px; color: #222; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+    .wecom-bubble::before { content: ''; position: absolute; top: 12px; left: -5px; width: 8px; height: 8px; border-left: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; background: #fff; transform: rotate(45deg); }
+    .wecom-bubble.is-empty { color: #999; }
+    .variable-list { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .variable-list button { border: 1px solid #d2e2ff; cursor: pointer; }
+    .impact { margin: 0 0 14px; padding: 9px 12px; border-radius: 4px; background: #f1f6ff; color: #2b5598; }
+    .form-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .form-row input[type=number] { width: 84px; }
+    .employee-select { position: relative; width: 300px; }
+    .employee-select::after { content: "⌄"; position: absolute; top: 6px; right: 12px; color: #667184; pointer-events: none; }
+    .employee-select .field { width: 100%; padding-right: 32px; }
+    .employee-options { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 2; max-height: 200px; overflow-y: auto; overscroll-behavior-y: contain; padding: 4px; border: 1px solid #d6dde7; border-radius: 4px; background: #fff; box-shadow: 0 4px 14px #2330471a; }
+    .employee-options [role=option] { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 3px; background: #fff; color: #344055; text-align: left; }
+    .employee-options [role=option]:hover, .employee-options .is-active { background: #f0f6ff; }
+    .employee-options [aria-selected=true] { color: #286cf0; font-weight: 600; }
+    .employee-options .empty { padding: 12px 8px; }
+    .tag-multiselect { position: relative; width: 300px; }
+    .tag-multiselect > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; cursor: pointer; list-style: none; }
+    .tag-multiselect > summary::-webkit-details-marker { display: none; }
+    .tag-multiselect > summary::after { content: "⌄"; color: #667184; }
+    .tag-multiselect[open] > summary { border-color: #286cf0; }
+    .tag-multiselect-options { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 2; max-height: 200px; overflow-y: auto; padding: 4px; border: 1px solid #d6dde7; border-radius: 4px; background: #fff; box-shadow: 0 4px 14px #2330471a; }
+    .tag-multiselect-options label { display: flex; align-items: center; gap: 8px; padding: 7px 8px; cursor: pointer; }
+    .tag-multiselect-options label:hover { background: #f0f6ff; }
+    .tag-multiselect-options input { accent-color: #286cf0; }
+    .form-error { color: #ad2e35; margin: 8px 0 0; }
+    .dialog-footer { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 22px; border-top: 1px solid var(--border); }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 3; padding: 9px 14px; border: 1px solid #b1dfc1; border-radius: 5px; background: #f0fbf4; color: #237b42; }
+    .toast.is-error { border-color: #efbabe; background: #fff3f3; color: #ad2e35; }
+    .brand { width: 100%; border: 0; background: transparent; text-align: left; color: inherit; position: relative; }
+    .brand:hover { background: #2b3c65; }
+    .workbench-chevron { margin-left: auto; font-size: 15px; }
+    .workbench-menu { position: fixed; left: 12px; top: 78px; width: 220px; z-index: 10; padding: 6px; background: #fff; border: 1px solid #dfe5ee; border-radius: 6px; box-shadow: 0 8px 24px #10203b26; color: #344055; }
+    .workbench-menu button { display: flex; justify-content: space-between; width: 100%; padding: 12px; border: 0; background: #fff; text-align: left; border-radius: 4px; }
+    .workbench-menu button:hover, .workbench-menu button[aria-current="true"] { background: #edf4ff; color: #287bff; }
+    #teacher-nav > :is(a, span, button) { display: block; padding: 15px 16px; color: #a9b3ca; font-size: 13px; }
+    #teacher-nav i { float: right; font-style: normal; }
+    #teacher-nav > [aria-current="page"] { color: #fff; background: #3286fa; font-weight: 600; }
+    #teacher-service-toggle { width: 100%; border: 0; background: transparent; text-align: left; }
+    #teacher-service-toggle[aria-expanded="true"] i { transform: rotate(180deg); }
+    #teacher-service-menu { gap: 0; padding: 4px 0; font-size: 13px; }
+    #teacher-service-menu > * { padding: 0 8px 0 34px; border-radius: 0; }
+    body.teacher-mode .sidebar { background: #202f54; }
+    body.teacher-mode .brand { padding-left: 9px; gap: 7px; }
+    body.teacher-mode .brand-mark { color: #fff; border-color: #fff; width: 36px; flex-shrink: 0; }
+    body.teacher-mode .brand-name { font-size: 11px; font-style: normal; color: #fff; }
+    body.teacher-mode .brand-name span { color: #fff; }
+    body.teacher-mode .brand small { font-size: 10px; color: #fff; }
+    body.teacher-mode { --teacher-page-top: 18px; }
+    body.teacher-mode main { padding: var(--teacher-page-top) 20px 32px; }
+    body.teacher-mode:has(#teacher-group-messages:not([hidden]), #teacher-message-center:not([hidden])) .topbar { position: sticky; top: 0; z-index: 5; }
+    body.teacher-mode .topbar-title { font-size: 18px; }
+    .teacher-first-lessons { padding: 8px 15px; border-radius: 22px; background: #e9f3ff; color: #3287ff; font-size: 13px; white-space: nowrap; }
+    .teacher-first-lessons b { color: #fa772c; font-weight: normal; }
+    .teacher-share { display: flex; gap: 10px; margin-left: auto; white-space: nowrap; }
+    .teacher-share span { padding: 6px 14px; background: #368af6; color: #fff; border-radius: 20px; font-size: 12px; }
+    .teacher-share span:last-child { background: #65bd35; }
+    .teacher-message-entry { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 6px; color: #344055; }
+    .teacher-message-entry:hover, .teacher-message-entry[aria-current="page"] { color: #286cf0; background: #edf4ff; }
+    .teacher-bell { position: relative; width: 14px; height: 15px; border: 1.7px solid currentColor; border-bottom: 0; border-radius: 9px 9px 0 0; }
+    .teacher-bell::before { content: ''; position: absolute; right: -4px; bottom: 0; left: -4px; border-bottom: 1.7px solid currentColor; border-radius: 2px; }
+    .teacher-bell::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 4px; height: 2px; transform: translateX(-50%); background: currentColor; border-radius: 0 0 4px 4px; }
+    body.teacher-mode .account { margin-left: 4px; }
+    body.teacher-mode .demo-identity .field { width: 185px; }
+    .teacher-workbench { background: #fff; padding: 24px 20px 30px; min-height: 730px; }
+    .teacher-todo-label { margin: 0 0 14px; color: #606a7b; font-weight: 600; }
+    .teacher-todo-content { display: grid; gap: 24px; padding: 24px; }
+    .teacher-todo-section h2 { margin-bottom: 14px; }
+    .teacher-todo-announcement { padding: 14px 16px; border-radius: 4px; background: #edf4ff; color: #606a7b; }
+    .teacher-todo-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; }
+    .teacher-todo-grid > div { padding: 16px; border: 1px solid var(--border); border-radius: 6px; }
+    .teacher-todo-grid dt { color: #344055; font-weight: 600; }
+    .teacher-todo-grid dd { margin: 8px 0 0; }
+    .teacher-todo-grid .teacher-todo-value { color: #286cf0; font-size: 24px; }
+    .teacher-message-panel { display: grid; gap: 16px; padding: 24px; }
+    .teacher-message-panel h1 { margin: 0; color: #344055; font-size: 16px; }
+    .teacher-message-card { border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
+    .teacher-message-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; }
+    .teacher-message-filters label, .teacher-message-filters legend { color: var(--muted); font-size: 13px; }
+    .teacher-message-filters > label { display: grid; gap: 6px; }
+    .teacher-message-filters input[type="search"] { width: 190px; }
+    .teacher-message-filters select { min-width: 112px; }
+    .teacher-message-dates { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+    .teacher-message-dates legend { margin-bottom: 6px; padding: 0; }
+    .teacher-message-error { flex-basis: 100%; margin: 0; }
+    .teacher-message-table { table-layout: fixed; min-width: 1040px; }
+    .teacher-message-table td { vertical-align: top; overflow-wrap: anywhere; }
+    .teacher-message-table time { white-space: normal; }
+    .teacher-message-table .text-action:disabled { color: #a3acba; cursor: not-allowed; text-decoration: none; }
+    .teacher-message-table .message-copy-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 8px;
+      line-height: 1.5;
+    }
+    .teacher-message-table .message-copy-cell {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+    .teacher-message-table .message-id-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .teacher-message-table .message-copy-button {
+      position: relative;
+      width: 22px;
+      height: 1.5em;
+      color: #697586;
+    }
+    .teacher-message-table .message-copy-button::before,
+    .teacher-message-table .message-copy-button::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 10px;
+      border: 1.4px solid currentColor;
+      border-radius: 2px;
+    }
+    .teacher-message-table .message-copy-button::before { top: 3px; left: 4px; border-right: 0; border-bottom: 0; }
+    .teacher-message-table .message-copy-button::after { top: 6px; left: 7px; }
+    .teacher-message-table .message-copy-button:hover,
+    .teacher-message-table .message-copy-button:focus-visible { color: var(--blue); }
+    .teacher-message-code { display: block; margin-top: 2px; font-weight: normal; }
+    #teacher-message-pages { padding: 12px 16px; }
+    .teacher-course-tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .teacher-course-tabs button { padding: 12px 20px; background: #fff; border: 1px solid var(--border); margin: 0 -1px -1px 0; font-size: 14px; color: #333; }
+    .teacher-course-tabs [aria-pressed="true"] { color: #3287ff; border-bottom-color: #fff; position: relative; }
+    .teacher-calendar { display: flex; gap: 16px; align-items: center; padding: 20px 12px 16px 9%; }
+    .calendar-nav { background: none; border: 0; padding: 8px; white-space: nowrap; }
+    .teacher-week { display: grid; grid-template-columns: repeat(7, minmax(45px, 1fr)); gap: 22px; flex: 1; max-width: 710px; }
+    .teacher-week button { position: relative; display: grid; gap: 4px; padding: 11px 5px; border: 0; border-radius: 12px; background: #fff; color: #233047; }
+    .teacher-week [aria-pressed="true"] { background: #ffa725; color: #fff; }
+    .teacher-week button:hover { box-shadow: inset 0 0 0 1px #ffb94b; }
+    .teacher-month { margin-left: auto; background: #f0efff; border-radius: 24px; padding: 6px 12px; }
+    .teacher-month input { border: 0; background: transparent; width: 135px; color: #333; }
+    .teacher-schedule-toolbar { display: flex; gap: 14px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .teacher-role { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; font-size: 12px; }
+    .teacher-role small { padding: 6px 8px; background: #edf4ff; font-size: 11px; color: #5b6472; }
+    .teacher-link { color: #3287ff; }
+    .teacher-switch { position: relative; width: 40px; height: 21px; padding: 0; background: #3287ff; border: 0; border-radius: 20px; }
+    .teacher-switch::after { content: ''; position: absolute; right: 2px; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+    .teacher-switch[aria-checked="false"] { background: #c6ccd6; }
+    .teacher-switch[aria-checked="false"]::after { right: 21px; }
+    .teacher-schedule-toolbar .scene-actions { flex-shrink: 0; }
+    .teacher-schedule-table { font-size: 12px; border: 1px solid var(--border); min-width: 1090px; }
+    .teacher-schedule-table th { background: #fff; color: #111; padding: 15px 10px; }
+    .teacher-schedule-table td { background: #fafafa; padding: 14px 10px; line-height: 1.8; font-weight: normal !important; }
+    .teacher-schedule-table td:nth-child(2) { min-width: 90px; }
+    .teacher-schedule-table td:nth-child(3) { min-width: 105px; white-space: nowrap; }
+    .teacher-schedule-table td:nth-child(4), .teacher-schedule-table td:nth-child(7) { max-width: 150px; }
+    .teacher-student { display: block; color: #3287ff; white-space: nowrap; }
+    .teacher-student b { font-size: 10px; padding: 1px 3px; color: #fff; background: #353a61; border-radius: 2px; font-weight: normal; }
+    .teacher-check { color: #2cb574; }
+    .teacher-signin { color: #f33; }
+    .operations #teacher-batch-dialog { width: min(1120px, calc(100vw - 64px)); }
+    .operations .teacher-confirm-dialog { width: 440px; }
+    .teacher-confirm-dialog > .dialog-close { position: absolute; top: 12px; right: 12px; }
+    .teacher-confirm-dialog .dialog-body { padding: 30px 28px 18px; }
+    .teacher-confirm-dialog h2 { margin: 0 0 12px; font-size: 17px; }
+    .teacher-confirm-dialog .dialog-body p { margin: 0; color: #606a7b; line-height: 1.8; }
+    .teacher-confirm-dialog .dialog-footer { border-top: 0; padding: 0 28px 22px; }
+    .teacher-batch-actions label { display: flex; align-items: center; gap: 10px; }
+    .teacher-batch-actions select { min-width: 130px; }
+    .teacher-batch-table { table-layout: fixed; }
+    .teacher-batch-table td { vertical-align: top; font-weight: normal !important; }
+    .teacher-batch-table .text-action:disabled { color: #a3acba; cursor: not-allowed; text-decoration: none; }
+    .teacher-batch-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .teacher-batch-actions .history-summary { display: flex; align-items: center; gap: 16px; margin: 0 16px 0 0; }
+    #teacher-batch-refresh { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="brand" id="workbench-switch" type="button" aria-expanded="false" aria-controls="workbench-menu" aria-label="切换工作台">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <div>
+          <div class="brand-name"><span>千寻</span>工作台</div>
+          <small>让协作更加高效!</small>
+        </div>
+        <span class="workbench-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="workbench-menu" class="workbench-menu" hidden>
+        <button type="button" data-workbench="qianxun">千寻工作台 <span>✓</span></button>
+        <button type="button" data-workbench="teacher">班主任工作台 <span hidden>✓</span></button>
+      </div>
+      <nav id="qianxun-nav" aria-label="千寻工作台菜单">
+        <button class="nav-group" type="button" aria-expanded="true" aria-controls="wecom-menu">
+          <span class="nav-icon" aria-hidden="true">◇</span>企微运营<span class="arrow" aria-hidden="true"></span>
+        </button>
+        <div id="wecom-menu" class="submenu">
+          <a href="#tags" aria-current="page">标签管理</a>
+          <span>自动打标签</span>
+          <span>渠道活码</span>
+          <a href="#customer-groups/robots">企微客户群运营</a>
+        </div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">☷</span>配置中心<span class="arrow" aria-hidden="true"></span></div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">◇</span>客户运营<span class="arrow" aria-hidden="true"></span></div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">♧</span>客户管理<span class="arrow" aria-hidden="true"></span></div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">◷</span>数据统计<span class="arrow" aria-hidden="true"></span></div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">▤</span>操作日志<span class="arrow" aria-hidden="true"></span></div>
+        <div class="nav-group"><span class="nav-icon" aria-hidden="true">◎</span>系统 &amp; 帮助<span class="arrow" aria-hidden="true"></span></div>
+      </nav>
+      <nav id="teacher-nav" aria-label="班主任工作台菜单" hidden>
+        <a id="teacher-todo-nav" href="#class-teacher/todo">◴　待办</a><a id="teacher-schedule-nav" href="#class-teacher/schedule" aria-current="page">⌂　学员课表</a>
+        <span>♧　学员</span><span>▣　班级</span>
+        <button type="button" id="teacher-service-toggle" aria-expanded="false" aria-controls="teacher-service-menu">▤　服务 <i aria-hidden="true">⌄</i></button>
+        <div id="teacher-service-menu" class="submenu" hidden>
+          <span>反馈</span>
+          <span>作业</span>
+          <span>模考试卷</span>
+          <a id="teacher-group-messages-nav" href="#class-teacher/messages/group">企微群自动发消息记录</a>
+          <span>模考报告</span>
+        </div>
+        <span>♙　转介绍资源</span><span>▢　课消记录</span><span>♧　管理 <i>⌄</i></span>
+        <span>☷　计划</span><span>▷　讲解视频</span><span>▧　班课作业</span>
+        <span>▱　看板 <i>⌄</i></span><span>⚙　活动配置 <i>⌄</i></span><span>♧　客诉管理 <i>⌄</i></span>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar">
+        <span class="topbar-icon" aria-hidden="true">≡</span>
+        <span class="topbar-icon" aria-hidden="true">⟳</span>
+        <strong class="topbar-title">千寻工作台</strong>
+        <span id="teacher-first-lessons" class="teacher-first-lessons" hidden>◖　当日首课 <b>0</b> 人；一周内首课 <b>0</b> 人</span>
+        <div id="teacher-share" class="teacher-share" hidden><span>▤　分享反馈</span><span>▦　分享课表</span></div>
+        <a id="teacher-messages-nav" class="teacher-message-entry" href="#class-teacher/messages" aria-label="我的消息" title="我的消息" hidden><span class="teacher-bell" aria-hidden="true"></span></a>
+        <div class="account"><span class="avatar" id="identity-avatar" aria-hidden="true">展</span>
+          <label class="demo-identity">演示身份<select id="demo-identity" class="field" aria-label="演示登录身份"></select></label>
+        </div>
+      </header>
+      <main aria-label="页面内容">
+        <div class="breadcrumb" aria-live="polite">企微运营 — <span id="page-name">标签管理</span></div>
+        <section class="panel" id="tag-panel" aria-label="标签管理">
+          <div class="toolbar">
+            <span class="search-box">⌕ 请输入标签组或标签 <small>0/15</small></span>
+            <span class="button search-button">搜 索</span>
+            <span class="button add-group">⊕ 添加标签组</span>
+          </div>
+          <div class="summary">标签数量 <span class="count">656个</span></div>
+          <div id="tag-groups"></div>
+        </section>
+        <section id="customer-operations" class="operations workspace" aria-label="企微客户群运营" hidden>
+          <nav class="workspace-tabs" aria-label="企微客户群运营页签">
+            <a id="robots-tab" href="#customer-groups/robots">机器人管理</a>
+            <a id="group-tags-tab" href="#customer-groups/tags">群标签</a>
+          </nav>
+          <section id="robots-view" class="workspace-content" aria-labelledby="robots-tab" hidden></section>
+          <section id="group-tags-view" class="workspace-content" aria-labelledby="group-tags-tab" hidden></section>
+          <dialog id="delete-group-tag-dialog" role="alertdialog" aria-labelledby="delete-group-tag-title" aria-describedby="delete-group-tag-description">
+            <div class="dialog-body">
+              <h2 id="delete-group-tag-title"></h2>
+              <p id="delete-group-tag-description">删除后，所有群中的该标签会一并移除，这些群将不再接收通过该标签发送的消息。</p>
+            </div>
+            <footer class="dialog-footer">
+              <button type="button" class="action" id="cancel-group-tag-delete" data-cancel-tag-delete>取消</button>
+              <button type="button" class="action danger" id="confirm-group-tag-delete">确认删除</button>
+            </footer>
+          </dialog>
+          <dialog id="hosted-groups-dialog" aria-labelledby="hosted-groups-title">
+            <header class="dialog-heading">
+              <h2 id="hosted-groups-title">托管群列表</h2>
+              <button type="button" class="dialog-close" aria-label="关闭托管群列表">×</button>
+            </header>
+            <div id="hosted-groups-body" class="dialog-body"></div>
+            <footer class="dialog-footer"><button type="button" class="action">关闭</button></footer>
+          </dialog>
+          <section id="config-view" class="workspace-content config-layout" aria-label="消息场景" hidden>
+            <nav id="scene-nav" class="scene-nav" aria-label="消息场景"></nav>
+            <div id="scene-settings"></div>
+          </section>
+          <dialog id="send-preview" aria-labelledby="send-preview-title">
+            <header class="dialog-heading">
+              <h2 id="send-preview-title">确认手动发送</h2>
+              <button type="button" class="dialog-close" aria-label="关闭发送预览">×</button>
+            </header>
+            <div id="send-preview-body" class="dialog-body"></div>
+            <footer class="dialog-footer">
+              <button type="button" class="action" data-close-preview>取消</button>
+              <button type="button" class="action primary" id="confirm-manual-send">确认发送</button>
+            </footer>
+          </dialog>
+          <dialog id="message-history" aria-labelledby="message-history-title">
+            <header class="dialog-heading">
+              <h2 id="message-history-title">历史消息发送</h2>
+              <button type="button" class="dialog-close" aria-label="关闭历史消息发送">×</button>
+            </header>
+            <div class="dialog-body">
+              <div class="history-tabs" aria-label="历史消息查询范围">
+                <button type="button" data-history-scope="day" aria-pressed="true">发送记录</button>
+                <button type="button" data-history-scope="pending" aria-pressed="false">累计待处理 <span id="history-pending-count">0</span></button>
+                <button type="button" data-history-scope="all" aria-pressed="false">全部历史</button>
+              </div>
+              <div class="history-toolbar">
+                <label>消息场景<select id="history-scene" class="field"></select></label>
+                <label id="history-date-label">首次发送日期<input id="history-date" class="field" type="date"></label>
+              </div>
+              <p id="history-notice" class="muted"></p>
+              <div id="history-table" aria-live="polite"></div>
+            </div>
+            <footer class="dialog-footer">
+              <p id="history-summary" class="history-summary" role="status"></p>
+              <button type="button" class="action" data-close-history>关闭</button>
+              <button type="button" class="action primary" id="history-retry-all">重试全部失败消息</button>
+            </footer>
+          </dialog>
+          <dialog id="group-detail" class="group-drawer" aria-labelledby="group-detail-title">
+            <header class="dialog-heading">
+              <h2 id="group-detail-title"></h2>
+              <button type="button" class="dialog-close" aria-label="关闭">×</button>
+            </header>
+            <div id="group-detail-body" class="dialog-body"></div>
+          </dialog>
+          <dialog id="group-scene-detail" aria-labelledby="group-scene-title">
+            <header class="dialog-heading">
+              <h2 id="group-scene-title">场景详情</h2>
+              <button type="button" class="dialog-close" aria-label="关闭场景详情">×</button>
+            </header>
+            <div id="group-scene-body" class="dialog-body"></div>
+            <footer class="dialog-footer"><button class="action" type="button" data-close-scene>关闭</button></footer>
+          </dialog>
+          <dialog id="settings-editor" aria-labelledby="editor-title">
+            <form id="settings-form">
+              <header class="dialog-heading">
+                <h2 id="editor-title"></h2>
+                <button type="button" class="dialog-close" aria-label="关闭编辑">×</button>
+              </header>
+              <div id="editor-body" class="dialog-body"></div>
+              <footer class="dialog-footer">
+                <button type="button" class="action" id="editor-cancel">取消</button>
+                <button type="submit" class="action primary">保存</button>
+              </footer>
+            </form>
+          </dialog>
+          <div id="operations-feedback" class="toast" role="status" hidden></div>
+        </section>
+        <section id="teacher-todo" class="operations" aria-label="班主任工作台待办" hidden>
+          <p class="teacher-todo-label">待办</p>
+          <div class="teacher-todo-content workspace">
+            <section class="teacher-todo-section" aria-labelledby="teacher-todo-announcement-title">
+              <h2 id="teacher-todo-announcement-title">公告栏</h2>
+              <div class="teacher-todo-announcement">暂无公告</div>
+            </section>
+            <section class="teacher-todo-section" aria-labelledby="teacher-todo-services-title">
+              <h2 id="teacher-todo-services-title">服务简报</h2>
+              <dl class="teacher-todo-grid">
+                <div><dt>待提交作业</dt><dd class="muted">14 天内布置的待提交作业</dd><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>待提交模考</dt><dd class="muted">30 天内布置的待提交模考试卷</dd><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>待审核模考报告</dt><dd class="muted">待审核的模考报告份数</dd><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>待审核反馈</dt><dd class="muted">待审核的授课反馈</dd><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>本月待访谈</dt><dd class="muted">本月排课满 2 小时且未访谈的学生</dd><dd class="teacher-todo-value">0</dd></div>
+              </dl>
+            </section>
+            <section class="teacher-todo-section" aria-labelledby="teacher-todo-exams-title">
+              <h2 id="teacher-todo-exams-title">考试相关</h2>
+              <dl class="teacher-todo-grid">
+                <div><dt>待跟进报名</dt><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>逾期待跟进报名</dt><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>待采分学生</dt><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>逾期待采分学生</dt><dd class="teacher-todo-value">0</dd></div>
+                <div><dt>本月考试学生</dt><dd class="teacher-todo-value">0</dd></div>
+              </dl>
+            </section>
+          </div>
+        </section>
+        <section id="teacher-message-center" class="operations workspace" aria-label="消息中心" hidden>
+          <nav class="workspace-tabs" aria-label="消息中心页签">
+            <a id="teacher-personal-tab" href="#class-teacher/messages" aria-current="page">我的消息</a>
+          </nav>
+          <div id="teacher-personal-messages" class="workspace-content" aria-labelledby="teacher-personal-tab">
+            <p class="empty">暂无个人消息</p>
+          </div>
+        </section>
+        <section id="teacher-group-messages" class="operations workspace" aria-labelledby="teacher-group-messages-title" hidden>
+          <div class="teacher-message-panel">
+            <h1 id="teacher-group-messages-title">企微群自动发消息记录</h1>
+            <form id="teacher-message-filters" class="teacher-message-filters" role="search">
+              <label>学生姓名/编码<input class="field" name="student" type="search" placeholder="请输入学生姓名或编码"></label>
+              <label>发送状态<select class="field" name="status">
+                <option value="">全部</option><option value="pending">待发送</option><option value="sending">发送中</option><option value="success">发送成功</option><option value="failed">发送失败</option>
+              </select></label>
+              <fieldset class="teacher-message-dates">
+                <legend>最近发送时间</legend>
+                <input type="date" class="field" name="startDate" aria-label="最近发送开始日期"><span aria-hidden="true">至</span>
+                <input type="date" class="field" name="endDate" aria-label="最近发送结束日期">
+              </fieldset>
+              <button class="action" type="reset">重置</button><button class="action primary" type="submit">搜索</button>
+              <p class="form-error teacher-message-error" id="teacher-message-filter-error" role="alert" hidden></p>
+            </form>
+            <div class="teacher-message-card">
+              <table class="data-table teacher-message-table" aria-label="企微群自动发消息记录">
+                <colgroup><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:10%"><col style="width:18%"><col style="width:9%"><col style="width:10%"><col style="width:11%"><col style="width:7%"></colgroup>
+                <thead><tr><th scope="col">学生姓名/编码</th><th scope="col">群名称</th><th scope="col">企微机器人</th><th scope="col">消息 ID</th><th scope="col">消息内容</th><th scope="col">发送状态</th><th scope="col">失败原因</th><th scope="col">最近发送时间</th><th scope="col">操作</th></tr></thead>
+                <tbody id="teacher-message-rows"></tbody>
+              </table>
+              <div id="teacher-message-pages" class="hosted-pagination" aria-label="消息记录分页"></div>
+            </div>
+          </div>
+          <dialog id="teacher-retry-confirm" class="teacher-confirm-dialog" aria-labelledby="teacher-retry-confirm-title" aria-describedby="teacher-retry-confirm-description">
+            <div class="dialog-body">
+              <h2 id="teacher-retry-confirm-title">是否重新发送这条消息？</h2>
+              <p id="teacher-retry-confirm-description">确认后，将向该企微群重新发送这条失败消息。</p>
+            </div>
+            <footer class="dialog-footer">
+              <button type="button" class="action" id="teacher-retry-cancel" autofocus>取消</button>
+              <button type="button" class="action primary" id="teacher-retry-submit">重新发送</button>
+            </footer>
+          </dialog>
+        </section>
+        <section id="teacher-workbench" class="operations teacher-workbench" aria-label="班主任工作台学员课表" hidden>
+          <nav class="teacher-course-tabs" aria-label="课表类型">
+            <button type="button" data-teacher-tab="lessons" aria-pressed="true">学员课表 <span id="teacher-lesson-count">(6)</span></button>
+            <button type="button" data-teacher-tab="supervision" aria-pressed="false">督学课</button>
+          </nav>
+          <div class="teacher-calendar">
+            <button type="button" class="calendar-nav" id="teacher-prev-week">上周</button>
+            <div id="teacher-week" class="teacher-week"></div>
+            <button type="button" class="calendar-nav" id="teacher-next-week">下周</button>
+            <label class="teacher-month"><input type="month" id="teacher-month" aria-label="选择课表月份"></label>
+          </div>
+          <div class="teacher-schedule-toolbar">
+            <div class="teacher-role">班主任角色：<span>班课班主任</span>
+              <button type="button" id="teacher-role-toggle" class="teacher-switch" role="switch" aria-checked="true" aria-label="切换专属班主任视角"></button>
+              <span class="teacher-link">专属班主任</span>
+              <small>ⓘ 班课班主任，不展示专属学生的1v1班级课程信息；专属班主任，不展示专属学生其他类型班级的课程信息。</small>
+            </div>
+            <div class="scene-actions"><button type="button" class="action" id="teacher-batch-open">批量发消息</button><span class="action primary">批量打卡</span></div>
+          </div>
+          <div class="group-table-scroll"><table class="data-table teacher-schedule-table" aria-label="学员课表">
+            <thead><tr><th>序号</th><th>学生</th><th>时间</th><th>班级名称</th><th>授课老师</th><th>上课地点</th><th>课程</th><th>授课模式</th><th>状态</th><th>学生签到</th><th>作业</th><th>备注</th><th>课程状态</th></tr></thead>
+            <tbody id="teacher-schedule-rows"></tbody>
+          </table></div>
+          <dialog id="teacher-batch-dialog" aria-labelledby="teacher-batch-title">
+            <header class="dialog-heading"><h2 id="teacher-batch-title">批量发送明日上课提醒</h2><button type="button" class="dialog-close" aria-label="关闭批量发送">×</button></header>
+            <div class="dialog-body">
+              <div class="teacher-batch-actions">
+                <p id="teacher-batch-progress" class="history-summary" role="status"></p>
+                <label>发送状态 <select id="teacher-batch-status" class="field"><option value="">全部</option><option value="pending">待发送</option><option value="sending">发送中</option><option value="success">发送成功</option><option value="failed">发送失败</option></select></label>
+                <button type="button" class="action" id="teacher-batch-refresh">刷新发送状态</button>
+                <button type="button" class="action primary" id="teacher-batch-send">立即发送明日上课提醒</button>
+              </div>
+              <div id="teacher-batch-table"></div>
+            </div>
+            <footer class="dialog-footer"><button type="button" class="action" data-close-teacher-batch>关闭</button></footer>
+          </dialog>
+          <dialog id="teacher-send-confirm" class="teacher-confirm-dialog" aria-labelledby="teacher-send-confirm-title" aria-describedby="teacher-send-confirm-description">
+            <button type="button" class="dialog-close" aria-label="关闭发送确认">×</button>
+            <div class="dialog-body">
+              <h2 id="teacher-send-confirm-title">确认发送明日上课提醒</h2>
+              <p id="teacher-send-confirm-description">仅向「待发送」或「发送失败」的学生发送提醒，已成功发送的内容不会重复发送。</p>
+            </div>
+            <footer class="dialog-footer"><button type="button" class="action" data-cancel-teacher-send>取消</button><button type="button" class="action primary" id="teacher-send-confirm-submit">确认发送</button></footer>
+          </dialog>
+        </section>
+      </main>
+    </div>
+  </div>
+  <template id="tag-group-template">
+    <article class="tag-group">
+      <div><h2></h2><span class="count"></span></div>
+      <div class="tags"><span class="tag-add">⊕ 添加</span></div>
+      <div class="tag-actions"><span>☑ 编辑</span><span class="delete">删除</span></div>
+    </article>
+  </template>
+  <script>
+    const groupData = [
+      { name: '画像标签', total: 1, tags: ['AL体系'] },
+      {
+        name: '获客链接渠道区分',
+        total: 39,
+        tags: ['用户运营-留学圈短视频', '网络营销-小红书-唯寻国际课程', '小红书内容-唯寻国际留学', '公众号大号-贴图', '小红书内容-ruby老师', '小红书内容-唯寻陆陆', '小红书内容-唯小寻冲A', '用户运营-潘潘短视频', '网络营销-小红书-文绮远见', '小红书内容-唯寻留学西安'],
+      },
+      { name: '客户等级', total: 3, tags: ['普通KOC', '核心KOL', '不群发用户'] },
+      { name: '大众点评', total: 2, tags: ['是', '否'] },
+      { name: '督学地点', total: 6, tags: ['鸿寿', '无', '舜元', '浦东', '雅仕', '线上'] },
+      { name: '客户联系状态', total: 7, tags: ['低转高', '勿打扰', '满减', '引流课', '被转介绍', '30天推荐成交', '30天推荐例子'] },
+    ];
+
+    const groupList = document.getElementById('tag-groups');
+    const groupTemplate = document.getElementById('tag-group-template');
+    for (const { name, total, tags } of groupData) {
+      const group = groupTemplate.content.cloneNode(true);
+      group.querySelector('h2').textContent = name;
+      group.querySelector('.count').textContent = `共${total}个标签`;
+      const tagList = group.querySelector('.tags');
+      for (const label of tags) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = label;
+        tagList.append(tag);
+      }
+      groupList.append(group);
+    }
+
+    const submenu = document.getElementById('wecom-menu');
+    const toggle = document.querySelector('[aria-controls="wecom-menu"]');
+    const links = submenu.querySelectorAll('a');
+    const pageName = document.getElementById('page-name');
+    const tagPanel = document.getElementById('tag-panel');
+
+    const routeBase = '#customer-groups';
+    const groupRouteBase = `${routeBase}/group/`;
+    const groupRoute = (id, view = 'config') => `${groupRouteBase}${id}${view === 'records' ? '/records' : ''}`;
+    const routeConfig = (scene, group) => {
+      const params = new URLSearchParams();
+      if (scene) params.set('scene', scene);
+      if (group) params.set('group', group);
+      return `${routeBase}/config${params.size ? `?${params}` : ''}`;
+    };
+    const scenes = [
+      {
+        id: 'lesson',
+        name: '明日课程提醒（班课&1v1）',
+        dateLabel: '课程日期', sampleLabel: '课程',
+        variables: ['明日日期', '课程时间', '科目&班型', '授课老师', '教室', '课节序号'],
+        enabled: true, trigger: 'manual', sendGroupTags: ['学员通知群'], template:
+          { id: 'default', name: '上课预告', body: 'Hi同学们，以下是{{明日日期}}的课程安排，请记得按时上课哦！\n时区：北京时间\n\n时间：{{课程时间}}\n科目&班型：{{科目&班型}}\n授课老师：{{授课老师}}\n教室：{{教室}}' },
+      },
+      {
+        id: 'supervision', name: '明日课程提醒（督学）',
+        dateLabel: '课程日期', sampleLabel: '督学课',
+        variables: ['明日日期', '课节序号', '课程时间', '科目', '督导老师', '督学形式'],
+        enabled: true, trigger: 'manual', sendGroupTags: ['学员通知群'],
+        template: { id: 'default', name: '督学课节提醒', body: 'Hi同学们，以下是{{明日日期}}的督学安排，请记得按时参加哦！\n时区：北京时间\n\n课节 {{课节序号}}（督学）：\n时间：{{课程时间}}\n科目：{{科目}}\n督导老师：{{督导老师}}\n督学形式：{{督学形式}}' },
+      },
+      {
+        id: 'feedback', name: '审核反馈通知',
+        dateLabel: '审核日期', sampleLabel: '审核反馈',
+        triggerText: '学管审核后当下发送',
+        variables: ['客户名称', '反馈链接', '课程日期', '科目', 'AI反馈总结', '课程作业名称'],
+        enabled: true, sendGroupTags: ['学员通知群'], template:
+          { id: 'default', name: '课程反馈通知', body: 'Hi {{客户名称}}，唯寻课程反馈：{{反馈链接}}，请查收哦！\n{{课程日期}} {{科目}}反馈总结：{{AI反馈总结}}\n\n课程作业：{{课程作业名称}}' },
+      },
+      {
+        id: 'mock-exam', name: '老师布置模考',
+        dateLabel: '布置日期', sampleLabel: '模考布置',
+        triggerText: '任课老师布置后当下触发',
+        variables: ['学员姓名', '科目'],
+        enabled: true, sendGroupTags: ['学员通知群'], template:
+          { id: 'default', name: '模考邀约通知', body: 'Hi {{学员姓名}}同学，{{科目}}老师在唯寻网校上布置了一份模考试卷，我们约个时间进行闭卷模考～你看你哪天比较方便哦？模考形式线上线下均可。' },
+      },
+      {
+        id: 'homework', name: '老师布置作业',
+        dateLabel: '布置日期', sampleLabel: '作业布置',
+        triggerText: '任课老师布置后当下触发',
+        variables: ['学生姓名', '作业名称'],
+        enabled: true, sendGroupTags: ['学员通知群'], template:
+          { id: 'default', name: '作业布置通知', body: 'Hi {{学生姓名}}同学，老师已在唯寻网校布置作业「{{作业名称}}」啦；\n作业提交日期：请在下节课前提交哦～\n查看及提交方式：请在唯寻网校查看作业+提交作业哟。' },
+      },
+    ];
+    const tomorrowReminderSceneIds = ['lesson', 'supervision'];
+    const customerGroups = [
+      { id: 'g01', name: 'A-Level 数学学员服务群 01', tag: '学员通知群', leadName: '张三家长', customer: { name: '张三', employeeNumber: 'VA00023121' }, classTeacher: { name: '周晴', employeeNumber: 'VA00010501' }, owner: { name: '陈明', employeeNumber: 'VA0001299' }, robot: '学员服务机器人 01', state: 'online', sceneIds: ['lesson'], course: 'A-Level 数学', method: 'ClassIn 在线课堂', samples: [[42, 'lesson']] },
+      { id: 'g02', name: 'IB 物理学员服务群 02', tag: '学员通知群', leadName: '李四家长', customer: { name: '李四', employeeNumber: 'VA00023122' }, classTeacher: { name: '陈岚', employeeNumber: 'VA00010502' }, owner: { name: '林悦', employeeNumber: 'VA0001300' }, robot: '学员服务机器人 02', state: 'online', sceneIds: ['lesson'], course: 'IB 物理', method: 'ClassIn 在线课堂', samples: [] },
+      { id: 'g03', name: '雅思冲刺学员服务群 03', leadName: '王五家长', customer: { name: '王五', employeeNumber: 'VA00023123' }, classTeacher: { name: '王欣', employeeNumber: 'VA00010503' }, owner: { name: '周宁', employeeNumber: 'VA0001301' }, sceneIds: [], course: '雅思冲刺课', method: 'ClassIn 在线课堂', samples: [] },
+      { id: 'g04', name: 'A-Level 化学学员服务群 04', tag: '学员通知群', leadName: '赵六家长', customer: { name: '赵六', employeeNumber: 'VA00023124' }, classTeacher: { name: '周晴', employeeNumber: 'VA00010501' }, owner: { name: '许文', employeeNumber: 'VA0001302' }, robot: '学员服务机器人 03', state: 'offline', sceneIds: ['lesson'], course: 'A-Level 化学', method: 'ClassIn 在线课堂', samples: [[29, 'lesson']] },
+      { id: 'g05', name: 'AP 微积分学员服务群 05', tag: '学员通知群', leadName: '孙倩家长', customer: { name: '孙倩', employeeNumber: 'VA00023125' }, classTeacher: { name: '陈岚', employeeNumber: 'VA00010502' }, owner: { name: '张扬', employeeNumber: 'VA0001303' }, robot: '学员服务机器人 04', state: 'offline', sceneIds: ['lesson'], course: 'AP 微积分', method: 'ClassIn 在线课堂', samples: [[3, 'lesson', '消息通道停用']] },
+      { id: 'g06', name: 'IGCSE 英语学员服务群 06', tag: '学员通知群', leadName: '郑宁家长', customer: { name: '郑宁', employeeNumber: 'VA00023126' }, owner: { name: '顾然', employeeNumber: 'VA0001304' }, robot: '学员服务机器人 05', state: 'offline', sceneIds: ['lesson'], course: 'IGCSE 英语', method: 'ClassIn 在线课堂', samples: [] },
+    ];
+    // 本地课程反馈示例，链接和作业名称取自反馈记录。
+    for (const group of customerGroups) {
+      group.courseFeedback = {
+        link: `https://example.com/course-feedback/${group.id}`,
+        homeworkName: '本节课配套练习第 1—5 题',
+      };
+    }
+    const groupTags = [...new Set([
+      ...customerGroups.map(group => group.tag).filter(Boolean),
+      ...scenes.flatMap(scene => scene.sendGroupTags || []),
+    ])].map((name, index) => ({ id: `group-tag-${index + 1}`, name }));
+    let nextGroupTagId = groupTags.length + 1;
+    const employees = [
+      { id: 'emp-zhou', name: '周晴', employeeNumber: 'VA00010501' },
+      { id: 'emp-chen', name: '陈岚', employeeNumber: 'VA00010502' },
+      { id: 'emp-wang', name: '王欣', employeeNumber: 'VA00010503' },
+    ];
+    let currentIdentity = 'admin';
+    const initialOwnerIds = ['emp-zhou', 'emp-chen', 'emp-zhou', 'emp-chen', null];
+    const isAdmin = () => currentIdentity === 'admin';
+    const canAccessRobot = robot => Boolean(robot && (isAdmin() || robot.ownerEmployeeId === currentIdentity));
+    const canAccessGroup = group => Boolean(group && (isAdmin() || canAccessRobot(robots.find(robot => robot.name === group.robot))));
+    const visibleRobots = () => robots.filter(canAccessRobot);
+    const ownerLabel = robot => formatPerson(employees.find(employee => employee.id === robot.ownerEmployeeId)) || '未分配';
+    const robotStates = { online: '在线', offline: '离线' };
+    const robots = customerGroups.filter(group => group.robot).map((group, index) => ({
+      id: `robot-${index + 1}`, name: group.robot, state: group.state,
+      account: `学员服务企微账号 ${String(index + 1).padStart(2, '0')}`,
+      ownerEmployeeId: initialOwnerIds[index],
+      sceneIds: [...group.sceneIds, 'supervision'],
+    }));
+    const robotAccountOptions = [
+      ...robots.map((robot, index) => ({ id: `wecom-${index + 1}`, name: robot.name, account: robot.account, state: robot.state })),
+      ...Array.from({ length: 5 }, (_, index) => {
+        const number = String(index + 6).padStart(2, '0');
+        return { id: `wecom-${index + 6}`, name: `学员服务机器人 ${number}`, account: `学员服务企微账号 ${number}`, state: 'offline' };
+      }),
+    ];
+    let nextRobotId = robots.length + 1;
+    // 在线机器人默认启用教学消息场景，便于查看配置和模拟发送。
+    for (const robot of robots.filter(item => item.state === 'online')) {
+      robot.sceneIds.push('feedback', 'mock-exam', 'homework');
+    }
+    customerGroups[0].samples.unshift([1, 'feedback'], [2, 'mock-exam'], [3, 'homework'], [4, 'supervision']);
+    for (const group of customerGroups) delete group.sceneIds;
+    const resultStates = {
+      pending: { label: '待发送', tone: 'info' },
+      success: { label: '发送成功', tone: 'good' },
+      failed: { label: '发送失败', tone: 'bad' },
+    };
+    const minute = 60_000;
+    const referenceTime = Date.now();
+    const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const sendTimeFormat = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    });
+    const formatTime = time => dateFormat.format(time);
+    function formatSendTime(time) {
+      const { year, month, day, hour, minute, second } = Object.fromEntries(
+        sendTimeFormat.formatToParts(time).map(({ type, value }) => [type, value])
+      );
+      return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+    }
+    const hour = 60 * minute;
+    const sampleLessonTime = Math.ceil(referenceTime / hour) * hour + 48 * hour;
+    const lessonTemplateExample = {
+      startTime: Date.parse('2026-12-03T18:30:00+08:00'),
+      subjectClass: 'NEC初赛-NEC(DR)-1v8', teacher: '庞若嘉', room: '鸿寿3F-F区-F1',
+    };
+    const overrides = new Map();
+
+    function escapeHTML(value) {
+      const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return String(value).replace(/[&<>"']/g, char => entities[char]);
+    }
+
+    function pill(label, tone = '') {
+      return `<span class="pill ${tone}">${escapeHTML(label)}</span>`;
+    }
+
+    function fillTemplate(body, group = customerGroups[0], lessonTime = sampleLessonTime, context = {}) {
+      const start = formatSendTime(lessonTime).slice(0, 16);
+      const end = formatSendTime(lessonTime + 2 * hour).slice(0, 16);
+      const courseDate = start.slice(0, 10);
+      const courseFeedback = context.courseFeedback ?? group.courseFeedback;
+      const variables = {
+        明日日期: courseDate,
+        课程时间: `${start} - ${start.slice(0, 10) === end.slice(0, 10) ? end.slice(11) : end}`,
+        课节序号: group.lessonNumber ?? 2,
+        督导老师: group.supervisionTeacher ?? '周苏红',
+        督学形式: group.supervisionMode ?? '线上',
+        '科目&班型': group.subjectClass ?? group.course,
+        授课老师: group.teacher ?? lessonTemplateExample.teacher,
+        教室: group.room ?? lessonTemplateExample.room,
+        课程名称: group.course,
+        上课时间: formatTime(lessonTime),
+        原上课时间: formatTime(lessonTime - 2 * hour),
+        上课方式: group.method,
+        客户名称: group.leadName,
+        学员姓名: group.customer.name,
+        学生姓名: group.customer.name,
+        作业名称: group.homeworkName ?? '本节课配套练习第 1—5 题',
+        科目: group.course,
+        课程日期: courseDate,
+        反馈链接: courseFeedback?.link ?? '',
+        AI反馈总结: '本节课重点巩固核心知识，课堂参与积极；建议课后复习易错题并完成练习。',
+        课程作业名称: courseFeedback?.homeworkName ?? '',
+        ...context,
+      };
+      return body.replace(/\{\{([^{}]+)\}\}/g, (token, name) => Object.hasOwn(variables, name) ? variables[name] : token);
+    }
+
+    function triggerLabel(scene) {
+      return scene.trigger === 'manual' ? '手动触发' : scene.triggerText || '按场景触发';
+    }
+
+    function overrideKey(group, scene, template) {
+      return `${group.id}/${scene.id}/${template.id}`;
+    }
+
+    function getOverride(group, scene, template) {
+      return group ? overrides.get(overrideKey(group, scene, template)) : undefined;
+    }
+
+    function enabledScenes(group) {
+      return scenes.filter(scene => groupSceneEnabled(group, scene));
+    }
+
+    function groupSceneEnabled(group, scene) {
+      const robot = robots.find(item => item.name === group.robot);
+      const matchesTags = !scene.sendGroupTags || scene.sendGroupTags.includes(group.tag);
+      return Boolean(scene.enabled && scene.template && matchesTags && robot?.sceneIds.includes(scene.id));
+    }
+
+    function formatPerson(person) {
+      return person ? `${person.name}(${person.employeeNumber})` : '';
+    }
+
+    function makeSendRecord(group, scene, template, sentAt, lessonTime, reason = '') {
+      const body = getOverride(group, scene, template) ?? template.body;
+      return {
+        sentAt, result: reason ? 'failed' : 'success', sceneId: scene.id,
+        source: scene.trigger === 'manual' ? 'manual' : 'automatic', scene: scene.name, template: template.name, reason,
+        body: fillTemplate(body, group, lessonTime),
+      };
+    }
+
+    for (const group of customerGroups) {
+      group.records = group.samples.map(([hoursAgo, sceneId, reason = '']) => {
+        const scene = scenes.find(item => item.id === sceneId);
+        const sentAt = referenceTime - hoursAgo * hour;
+        const lessonTime = sentAt + (tomorrowReminderSceneIds.includes(scene.id) ? 24 * hour : 0);
+        return makeSendRecord(group, scene, scene.template, sentAt, lessonTime, reason);
+      }).sort((a, b) => b.sentAt - a.sentAt);
+    }
+
+    const operations = document.getElementById('customer-operations');
+    const robotsTab = document.getElementById('robots-tab');
+    const groupTagsTab = document.getElementById('group-tags-tab');
+    const groupTagsView = document.getElementById('group-tags-view');
+    const sendPreview = document.getElementById('send-preview');
+    const sendPreviewBody = document.getElementById('send-preview-body');
+    const confirmManualSend = document.getElementById('confirm-manual-send');
+    const robotsView = document.getElementById('robots-view');
+    const robotRoute = id => `${routeBase}/robots${id ? `?robot=${id}` : ''}`;
+    let groupReturnRoute = robotRoute();
+    const configView = document.getElementById('config-view');
+    const groupDetail = document.getElementById('group-detail');
+    const groupDetailTitle = document.getElementById('group-detail-title');
+    const groupDetailBody = document.getElementById('group-detail-body');
+    const groupSceneDetail = document.getElementById('group-scene-detail');
+    const groupSceneBody = document.getElementById('group-scene-body');
+    const sceneNav = document.getElementById('scene-nav');
+    const sceneSettings = document.getElementById('scene-settings');
+    const editor = document.getElementById('settings-editor');
+    const editorForm = document.getElementById('settings-form');
+    const editorTitle = document.getElementById('editor-title');
+    const editorBody = document.getElementById('editor-body');
+    const feedback = document.getElementById('operations-feedback');
+    let feedbackTimer;
+    let nextTemplateId = 1;
+
+    const identityControl = document.getElementById('demo-identity');
+    identityControl.innerHTML = '<option value="admin">展一鸣（管理员）</option>' + employees.map(employee =>
+      `<option value="${employee.id}">${escapeHTML(formatPerson(employee))}</option>`).join('');
+    identityControl.addEventListener('change', () => {
+      currentIdentity = identityControl.value;
+      document.getElementById('identity-avatar').textContent = isAdmin() ? '展' : employees.find(employee => employee.id === currentIdentity).name[0];
+      for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+      groupDetailBody.innerHTML = '';
+      document.getElementById('hosted-groups-body').innerHTML = '';
+      editorBody.innerHTML = '';
+      feedback.hidden = true;
+      if (!window.location.hash.startsWith('#class-teacher/')) window.history.replaceState(null, '', robotRoute());
+      updatePage();
+    });
+    function sceneStatusText(scene, checked) {
+      if (!scene.enabled) return '全局未启用';
+      if (!scene.template) return '未配置模板';
+      return checked ? '已启用' : '未匹配或未开启';
+    }
+
+    function descriptionFields(fields) {
+      return fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value || '—')}</dd></div>`).join('');
+    }
+
+    function showGroupScene(group, scene) {
+      if (!canAccessGroup(group)) return;
+      groupSceneBody.innerHTML = `
+        <dl class="detail-meta">${descriptionFields([
+          ['消息场景', scene.name], ['触发条件', triggerLabel(scene)],
+          ['场景状态', sceneStatusText(scene, groupSceneEnabled(group, scene))],
+          ['发送群标签', scene.sendGroupTags ? scene.sendGroupTags.join('、') || '未选择群标签' : '不限群标签'],
+        ])}</dl>
+        <section class="detail-section"><h3>消息模板</h3>
+          ${scene.template ? `<p>${escapeHTML(scene.template.name)}</p>
+            <div class="preview-box">${escapeHTML(fillTemplate(getOverride(group, scene, scene.template) ?? scene.template.body, group))}</div>` : '<p class="muted">暂无消息模板</p>'}
+        </section>`;
+      groupSceneDetail.showModal();
+    }
+
+    function renderGroupConfig(group) {
+      const robot = robots.find(item => item.name === group.robot);
+      const assignedScenes = scenes.filter(scene => robot?.sceneIds.includes(scene.id));
+      const sceneMarkup = assignedScenes.map(scene => `
+        <details class="detail-scene" data-scene="${scene.id}" open>
+          <summary>${escapeHTML(scene.name)} <span class="muted">· ${sceneStatusText(scene, groupSceneEnabled(group, scene))}</span></summary>
+          <div class="detail-scene-config">
+            <div>${escapeHTML(triggerLabel(scene))}</div>
+            <div>${escapeHTML(scene.template?.name || '未配置模板')}</div>
+            <button type="button" class="text-action" data-scene-detail>查看详情</button>
+          </div>
+        </details>`).join('');
+      groupDetailBody.innerHTML = `
+        <section class="group-basics"><h3>基本信息</h3>
+          <dl class="detail-meta">${descriptionFields([
+            ['群名称', group.name], ['群标签', group.tag], ['客户信息', formatPerson(group.customer)],
+            ['专属班主任', formatPerson(group.classTeacher)], ['群主', formatPerson(group.owner)], ['群机器人', group.robot || '未绑定'],
+            ['机器人状态', robotStates[group.state]],
+          ])}</dl>
+        </section>
+        <div>
+          <section class="detail-section"><h3>消息场景</h3>
+            ${robot ? '<p class="muted">场景状态继承自当前托管机器人</p>' : ''}
+            ${sceneMarkup || '<p class="muted">暂无已开启的消息场景</p>'}
+          </section>
+          <footer class="dialog-footer group-form-actions">
+            <button type="button" class="action" data-cancel-group>关闭</button>
+          </footer>
+        </div>`;
+      const form = groupDetailBody;
+      form.querySelector('[data-cancel-group]').addEventListener('click', closeGroupDetail);
+      for (const section of form.querySelectorAll('[data-scene]')) {
+        const scene = assignedScenes.find(item => item.id === section.dataset.scene);
+        section.querySelector('[data-scene-detail]').addEventListener('click', () => showGroupScene(group, scene));
+      }
+    }
+
+    function renderGroupRecords(group) {
+      if (!canAccessGroup(group)) return;
+      const recordsMarkup = group.records.map(record => `
+        <details class="send-record">
+          <summary>${formatSendTime(record.sentAt)} · ${escapeHTML(record.template)}
+            ${pill(resultStates[record.result].label, resultStates[record.result].tone)}
+            ${record.reason ? pill('待人工补发', 'warn') : ''}
+          </summary>
+          ${record.reason ? `<p class="muted">失败原因 · ${escapeHTML(record.reason)}</p>` : ''}
+          <p class="muted">${escapeHTML(record.scene)} · ${record.reason ? '待发送正文' : '实际发送正文'}</p>
+          <div class="preview-box">${escapeHTML(record.body)}</div>
+        </details>`).join('');
+      groupDetailBody.innerHTML = `
+        <p class="drawer-group-name">${escapeHTML(group.name)}</p>
+        <section class="detail-section" aria-label="历史消息记录">
+          ${recordsMarkup || '<p class="muted">暂无发送记录</p>'}
+        </section>`;
+    }
+
+    function renderGroupDetail(group, view) {
+      if (!canAccessGroup(group)) return;
+      const showRecords = view === 'records';
+      groupDetailTitle.textContent = showRecords ? '消息记录' : '群配置';
+      groupDetail.dataset.group = group.id;
+      groupDetail.dataset.view = showRecords ? 'records' : 'config';
+      if (showRecords) renderGroupRecords(group);
+      else renderGroupConfig(group);
+      if (!groupDetail.open) groupDetail.showModal();
+      groupDetail.scrollTop = 0;
+    }
+
+    const actionIconPaths = {
+      edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/>',
+    };
+
+    function iconAction(action, label, icon) {
+      return `<button type="button" class="text-action icon-action" data-action="${action}" aria-label="${label}" title="${label}">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${actionIconPaths[icon]}</svg>
+      </button>`;
+    }
+
+    function renderSceneTemplates(scene, group) {
+      const template = scene.template;
+      if (!template) return '';
+      const override = getOverride(group, scene, template);
+      const actions = override !== undefined
+        ? `${iconAction('edit-group', '编辑群专用模板', 'edit')}<button type="button" class="text-action" data-action="restore-template">恢复共享模板</button>`
+        : `${iconAction('edit-shared', '编辑模板', 'edit')}
+           ${group ? '<button type="button" class="text-action" data-action="edit-group">仅为当前群调整</button>' : ''}`;
+      return `<article class="message-template-block" data-template="${template.id}">
+          <header><h4>${escapeHTML(template.name)}</h4><div class="scene-actions">${actions}</div></header>
+          <div class="preview-box">${escapeHTML(override ?? template.body)}</div>
+        </article>`;
+    }
+
+    function renderConfig(scene, originGroup) {
+      if (originGroup && !canAccessGroup(originGroup)) return;
+      const robot = robots.find(item => item.name === originGroup?.robot);
+      const group = robot?.sceneIds.includes(scene.id) ? originGroup : undefined;
+      sceneNav.innerHTML = `<h3>消息场景</h3>${scenes.map(item => `
+        <a href="${escapeHTML(routeConfig(item.id, originGroup?.id))}" ${item === scene ? 'aria-current="page"' : ''}><span>${escapeHTML(item.name)}</span>${pill(item.enabled ? '已启用' : '已停用', item.enabled ? 'good' : '')}</a>
+      `).join('')}`;
+      const templates = renderSceneTemplates(scene, group);
+      sceneSettings.innerHTML = `
+        ${originGroup ? `<div class="config-context">
+          <span>当前来源群 · ${escapeHTML(originGroup.name)}</span>
+          <a class="text-action" href="${groupRoute(originGroup.id)}">返回群配置</a>
+        </div>` : ''}
+        <div class="section-heading"><h2>${escapeHTML(scene.name)}</h2></div>
+        <article class="scene-card">
+          <header class="scene-card-header">
+            <dl class="scene-config-summary muted">
+              <div><dt>触发条件</dt><dd>${escapeHTML(triggerLabel(scene))}</dd></div>
+              <div><dt>发送群标签</dt><dd>${escapeHTML(scene.sendGroupTags ? scene.sendGroupTags.join('、') || '未选择群标签' : '不限群标签')}</dd></div>
+            </dl>
+            <div class="scene-actions">
+              <button type="button" class="action" data-action="edit-config">编辑配置</button>
+              <button type="button" class="action" data-action="toggle-scene">${scene.enabled ? '停用' : '启用'}</button>
+            </div>
+          </header>
+          <section class="scene-template-section" aria-label="消息模板">
+            <div class="section-heading"><h3>消息模板</h3>${scene.template ? '' : '<button type="button" class="action primary" data-action="configure-template">配置消息模板</button>'}</div>
+            ${templates ? `<div class="message-template-list">${templates}</div>` : '<p class="muted template-panel-empty">暂无消息模板，请配置消息模板。</p>'}
+          </section>
+        </article>`;
+      for (const button of sceneSettings.querySelectorAll('button[data-action]')) {
+        button.addEventListener('click', () => {
+          const template = scene.template;
+          switch (button.dataset.action) {
+            case 'edit-config': editSceneConfig(scene); break;
+            case 'toggle-scene': toggleScene(scene); break;
+            case 'configure-template': editTemplate(scene); break;
+            case 'edit-shared': editTemplate(scene, template); break;
+            case 'edit-group': editTemplate(scene, template, group); break;
+            case 'restore-template': restoreTemplate(group, scene, template); break;
+          }
+        });
+      }
+    }
+
+    function templateNameField(name = '') {
+      return `<div class="form-row">
+        <label for="template-name">模板名称</label>
+        <input id="template-name" class="field" name="templateName" required maxlength="30" placeholder="请输入模板名称" value="${escapeHTML(name)}">
+      </div>`;
+    }
+
+    function messageFields(scene) {
+      return `<div class="editor-grid">
+        <div>
+          <span id="template-body-label">消息正文</span>
+          <div id="template-body" class="field message-editor" contenteditable="true" role="textbox" aria-labelledby="template-body-label" aria-multiline="true" aria-required="true" aria-describedby="editor-error" spellcheck="false"></div>
+          <div class="variable-list" aria-label="插入消息变量">${scene.variables.map(variable =>
+            `<button type="button" class="pill info" data-variable="${escapeHTML(variable)}">＋ ${escapeHTML(variable)}</button>`).join('')}
+          </div>
+        </div>
+        <div><span>消息预览</span>
+          <div class="wecom-preview" aria-label="企微群消息预览">
+            <div class="wecom-preview-header">企微群聊</div>
+            <div class="wecom-message">
+              <div class="wecom-avatar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M2 12v4m20-4v4M8 16h8"/><circle cx="8.5" cy="12" r=".8" fill="currentColor"/><circle cx="15.5" cy="12" r=".8" fill="currentColor"/></svg></div>
+              <div class="wecom-message-content"><div class="wecom-sender">群机器人</div><div class="wecom-bubble" id="template-preview" aria-live="polite"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p id="editor-error" class="form-error" role="alert" hidden></p>`;
+    }
+
+    function messageEditorHTML(body, scene) {
+      return body.split(/(\{\{[^{}]+\}\})/g).map(part => {
+        const variable = part.startsWith('{{') && part.endsWith('}}') ? part.slice(2, -2) : null;
+        return variable && scene.variables.includes(variable)
+          ? `<span class="message-variable" contenteditable="false" data-message-variable="${escapeHTML(variable)}">${escapeHTML(variable)}</span>\u200b`
+          : escapeHTML(part);
+      }).join('');
+    }
+
+    function messageEditorText(root) {
+      if (root.nodeType === Node.TEXT_NODE) return root.textContent.replace(/\u200b/g, '');
+      if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return '';
+      if (root.hasAttribute?.('data-message-variable')) return `{{${root.dataset.messageVariable}}}`;
+      if (root.nodeName === 'BR') return '\n';
+      let text = '';
+      for (const child of root.childNodes) {
+        const block = /^(DIV|P)$/.test(child.nodeName);
+        if (block && text && !text.endsWith('\n')) text += '\n';
+        text += messageEditorText(child);
+        if (block && child.nextSibling && !text.endsWith('\n')) text += '\n';
+      }
+      return text;
+    }
+
+    function setupMessagePreview(body = '', scene) {
+      const bodyEditor = document.getElementById('template-body');
+      const preview = document.getElementById('template-preview');
+      const error = document.getElementById('editor-error');
+      bodyEditor.innerHTML = messageEditorHTML(body, scene);
+      let savedRange;
+      function rememberSelection() {
+        const selection = window.getSelection();
+        if (selection.rangeCount && bodyEditor.contains(selection.anchorNode) && bodyEditor.contains(selection.focusNode)) {
+          savedRange = selection.getRangeAt(0).cloneRange();
+        }
+      }
+      function refreshPreview() {
+        error.hidden = true;
+        bodyEditor.removeAttribute('aria-invalid');
+        const text = messageEditorText(bodyEditor);
+        preview.textContent = text.trim() ? text : '输入正文后显示预览';
+        preview.classList.toggle('is-empty', !text.trim());
+        rememberSelection();
+      }
+      function insertBody(text) {
+        bodyEditor.focus();
+        const selection = window.getSelection();
+        const range = savedRange && bodyEditor.contains(savedRange.commonAncestorContainer)
+          ? savedRange : document.createRange();
+        if (range !== savedRange) {
+          range.selectNodeContents(bodyEditor);
+          range.collapse(false);
+        }
+        selection.removeAllRanges();
+        selection.addRange(range);
+        // Native editing keeps variable insertion and plain-text paste in the undo history.
+        document.execCommand('insertHTML', false, messageEditorHTML(text, scene).replace(/\n/g, '<br>'));
+        refreshPreview();
+      }
+      for (const button of editorBody.querySelectorAll('[data-variable]')) {
+        button.addEventListener('mousedown', event => event.preventDefault());
+        button.addEventListener('click', () => insertBody(`{{${button.dataset.variable}}}`));
+      }
+      for (const type of ['keyup', 'mouseup', 'blur']) bodyEditor.addEventListener(type, rememberSelection);
+      bodyEditor.addEventListener('input', refreshPreview);
+      bodyEditor.addEventListener('beforeinput', event => {
+        if (event.inputType.startsWith('format')) event.preventDefault();
+        // Turn a manually completed variable into the same immutable tag as the toolbar inserts.
+        if (event.inputType !== 'insertText' || event.isComposing || event.data !== '}') return;
+        const selection = window.getSelection();
+        if (!selection.isCollapsed || selection.anchorNode?.nodeType !== Node.TEXT_NODE) return;
+        const node = selection.anchorNode;
+        const offset = selection.anchorOffset;
+        const match = node.textContent.slice(0, offset).match(/\{\{([^{}]+)\}$/);
+        if (!match || !scene.variables.includes(match[1])) return;
+        event.preventDefault();
+        savedRange = document.createRange();
+        savedRange.setStart(node, offset - match[0].length);
+        savedRange.setEnd(node, offset);
+        insertBody(`${match[0]}}`);
+      });
+      bodyEditor.addEventListener('paste', event => {
+        event.preventDefault();
+        rememberSelection();
+        insertBody(event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n'));
+      });
+      for (const type of ['copy', 'cut']) bodyEditor.addEventListener(type, event => {
+        const selection = window.getSelection();
+        if (!selection.rangeCount || selection.isCollapsed) return;
+        const range = selection.getRangeAt(0);
+        if (!bodyEditor.contains(range.commonAncestorContainer)) return;
+        event.preventDefault();
+        event.clipboardData.setData('text/plain', messageEditorText(range.cloneContents()));
+        if (type === 'cut') {
+          document.execCommand('delete');
+          refreshPreview();
+        }
+      });
+      for (const type of ['dragstart', 'drop']) bodyEditor.addEventListener(type, event => event.preventDefault());
+      refreshPreview();
+    }
+
+    function validatedBody(scene) {
+      const bodyEditor = document.getElementById('template-body');
+      const body = messageEditorText(bodyEditor).trim();
+      const error = document.getElementById('editor-error');
+      let message = '';
+      if (!body) message = '请输入消息正文。';
+      else {
+        const tokens = [...body.matchAll(/\{\{([^{}]+)\}\}/g)];
+        const invalid = tokens.find(token => !scene.variables.includes(token[1]));
+        if (invalid) message = `当前场景不支持变量 ${invalid[0]}，请从下方插入可用变量。`;
+        else if (/\{\{|\}\}/.test(body.replace(/\{\{([^{}]+)\}\}/g, ''))) message = '消息变量格式有误，请重新插入变量。';
+      }
+      if (!message) return body;
+      error.textContent = message;
+      error.hidden = false;
+      bodyEditor.setAttribute('aria-invalid', 'true');
+      bodyEditor.focus();
+      return null;
+    }
+
+    function showFeedback(message, error = false) {
+      clearTimeout(feedbackTimer);
+      feedback.textContent = message;
+      feedback.classList.toggle('is-error', error);
+      feedback.hidden = false;
+      feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3000);
+    }
+
+    function saveSettings(message, target) {
+      editor.close();
+      if (target && window.location.hash !== target) window.location.hash = target;
+      else updatePage();
+      showFeedback(message);
+    }
+
+    function editTemplate(scene, template = scene.template, group) {
+      editorTitle.textContent = template ? '编辑模板' : `配置消息模板 · ${scene.name}`;
+      const details = group
+        ? `<p class="impact">保存后仅应用于「${escapeHTML(group.name)}」</p>`
+        : templateNameField(template?.name);
+      editorBody.innerHTML = details + messageFields(scene);
+      setupMessagePreview(template ? getOverride(group, scene, template) ?? template.body : '', scene);
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        const nameField = editorForm.elements.namedItem('templateName');
+        const name = nameField?.value.trim();
+        if (nameField && !name) {
+          nameField.setCustomValidity('请输入模板名称。');
+          nameField.reportValidity();
+          return;
+        }
+        const body = validatedBody(scene);
+        if (body === null) return;
+        if (group) {
+          overrides.set(overrideKey(group, scene, template), body);
+          saveSettings('群专用模板已保存');
+        } else if (template) {
+          Object.assign(template, { name, body });
+          saveSettings('共享模板已保存');
+        } else {
+          scene.template = { id: `template-${nextTemplateId++}`, name, body };
+          saveSettings('消息模板已配置');
+        }
+      };
+      editor.showModal();
+    }
+
+    function renderGroupTags() {
+      groupTagsView.innerHTML = `
+        <div class="section-heading"><span></span><button type="button" class="action primary" id="create-group-tag">创建群标签</button></div>
+        <table class="data-table" aria-label="群标签列表">
+          <thead><tr><th scope="col">标签名称</th><th scope="col" style="width: 160px">操作</th></tr></thead>
+          <tbody>${groupTags.map(tag => `<tr><td>${escapeHTML(tag.name)}</td>
+            <td><div class="group-row-actions"><button type="button" class="text-action" data-edit-group-tag="${tag.id}">编辑</button>
+              <button type="button" class="text-action delete" data-delete-group-tag="${tag.id}">删除</button></div></td></tr>`).join('') || '<tr><td colspan="2" class="empty">暂无群标签</td></tr>'}</tbody>
+        </table>`;
+      document.getElementById('create-group-tag').addEventListener('click', () => editGroupTag());
+      for (const button of groupTagsView.querySelectorAll('[data-edit-group-tag]')) {
+        button.addEventListener('click', () => editGroupTag(groupTags.find(tag => tag.id === button.dataset.editGroupTag)));
+      }
+      for (const button of groupTagsView.querySelectorAll('[data-delete-group-tag]')) {
+        button.addEventListener('click', () => deleteGroupTag(groupTags.find(tag => tag.id === button.dataset.deleteGroupTag)));
+      }
+    }
+
+    function deleteGroupTag(tag) {
+      if (!tag || !groupTags.includes(tag)) return;
+      const dialog = document.getElementById('delete-group-tag-dialog');
+      document.getElementById('delete-group-tag-title').textContent = `确认删除“${tag.name}”标签？`;
+      document.getElementById('confirm-group-tag-delete').onclick = () => {
+        if (!dialog.open || !groupTags.includes(tag)) return;
+        for (const group of customerGroups.filter(group => group.tag === tag.name)) delete group.tag;
+        for (const scene of scenes.filter(scene => scene.sendGroupTags?.includes(tag.name))) {
+          scene.sendGroupTags = scene.sendGroupTags.filter(name => name !== tag.name);
+        }
+        groupTags.splice(groupTags.indexOf(tag), 1);
+        dialog.close();
+        updatePage();
+        document.getElementById('create-group-tag')?.focus();
+        showFeedback('群标签已删除');
+      };
+      dialog.showModal();
+      document.getElementById('cancel-group-tag-delete').focus();
+    }
+
+    function editGroupTag(tag) {
+      editorTitle.textContent = tag ? '编辑群标签' : '创建群标签';
+      editorBody.innerHTML = `<div class="form-row"><label for="group-tag-name">标签名称（必填）</label>
+        <input id="group-tag-name" class="field" name="groupTagName" required maxlength="30" placeholder="请输入标签名称" value="${escapeHTML(tag?.name ?? '')}"></div>`;
+      const nameField = editorForm.elements.namedItem('groupTagName');
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        const name = nameField.value.trim();
+        const error = !name ? '请输入标签名称。'
+          : groupTags.some(item => item !== tag && item.name === name) ? '该群标签已存在，请使用其他名称。' : '';
+        nameField.setCustomValidity(error);
+        if (error) { nameField.reportValidity(); return; }
+        if (tag) {
+          const previousName = tag.name;
+          tag.name = name;
+          for (const group of customerGroups) {
+            if (group.tag === previousName) group.tag = name;
+          }
+          for (const scene of scenes) {
+            if (scene.sendGroupTags) scene.sendGroupTags = scene.sendGroupTags.map(value => value === previousName ? name : value);
+          }
+        } else {
+          groupTags.push({ id: `group-tag-${nextGroupTagId++}`, name });
+        }
+        saveSettings(tag ? '群标签已保存' : '群标签已创建');
+      };
+      editor.showModal();
+      nameField.focus();
+    }
+
+    function editSceneConfig(scene) {
+      editorTitle.textContent = `编辑场景配置 · ${scene.name}`;
+      editorBody.innerHTML = `
+        <div class="form-row">
+          <span id="send-group-tags-label">发送群标签（必填）</span>
+          <details class="tag-multiselect" id="send-group-tags">
+            <summary class="field" aria-labelledby="send-group-tags-label send-group-tags-value" aria-describedby="send-group-tags-error"><span id="send-group-tags-value"></span></summary>
+            <div class="tag-multiselect-options" aria-labelledby="send-group-tags-label">
+              ${groupTags.map(tag => `<label><input type="checkbox" name="sendGroupTags" value="${escapeHTML(tag.name)}" ${scene?.sendGroupTags?.includes(tag.name) ? 'checked' : ''}>${escapeHTML(tag.name)}</label>`).join('') || '<p class="muted">暂无群标签</p>'}
+            </div>
+          </details>
+        </div>
+        <p id="send-group-tags-error" class="form-error" role="alert" hidden>请至少选择一个发送群标签。</p>
+        <p class="muted">至少选择一个群标签，可多选，匹配任一所选标签的群可发送。</p>
+        `;
+      const tagsDropdown = document.getElementById('send-group-tags');
+      const tagsError = document.getElementById('send-group-tags-error');
+      function updateSelectedTags() {
+        const selected = [...tagsDropdown.querySelectorAll('input:checked')].map(input => input.value);
+        document.getElementById('send-group-tags-value').textContent = selected.join('、') || '请选择群标签';
+        if (selected.length) {
+          tagsError.hidden = true;
+          tagsDropdown.querySelector('summary').removeAttribute('aria-invalid');
+        }
+      }
+      tagsDropdown.addEventListener('change', updateSelectedTags);
+      updateSelectedTags();
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        const values = new FormData(editorForm);
+        const sendGroupTags = values.getAll('sendGroupTags');
+        if (!sendGroupTags.length) {
+          tagsError.hidden = false;
+          tagsDropdown.open = true;
+          const summary = tagsDropdown.querySelector('summary');
+          summary.setAttribute('aria-invalid', 'true');
+          summary.focus();
+          return;
+        }
+        scene.sendGroupTags = sendGroupTags;
+        saveSettings('场景配置已保存');
+      };
+      editor.showModal();
+    }
+
+    function restoreTemplate(group, scene, template) {
+      if (!window.confirm(`「${group.name}」将改用共享模板。确定恢复？`)) return;
+      overrides.delete(overrideKey(group, scene, template));
+      updatePage();
+      showFeedback('当前群已恢复使用共享模板');
+    }
+
+    function toggleScene(scene) {
+      if (!scene.enabled && !scene.template) {
+        showFeedback('请先配置消息模板后再启用场景。', true);
+        return;
+      }
+      if (!scene.enabled && scene.sendGroupTags && !scene.sendGroupTags.length) {
+        showFeedback('请先配置发送群标签。', true);
+        return;
+      }
+      scene.enabled = !scene.enabled;
+      updatePage();
+      sceneSettings.querySelector('button[data-action="toggle-scene"]')?.focus();
+      showFeedback(scene.enabled ? '消息场景已启用' : '消息场景已停用');
+    }
+
+    const todayDate = formatSendTime(referenceTime).slice(0, 10);
+    const tomorrowDate = formatSendTime(referenceTime + 24 * hour).slice(0, 10);
+    // 本地业务事件样例；发送只匹配业务日期内、且机器人已开启对应场景的群。
+    const sendEvents = customerGroups.flatMap(group => [
+      ...tomorrowReminderSceneIds.filter(sceneId => sceneId !== 'supervision' || group.id === 'g01').map(sceneId => ({
+        groupId: group.id, sceneId, date: tomorrowDate,
+        lessonTime: Date.parse(`${tomorrowDate}T${sceneId === 'supervision' ? '19:00' : '18:30'}:00+08:00`),
+        context: sceneId === 'supervision' ? { 课程时间: `${tomorrowDate} 19:00 - 20:00`, 科目: '数学督学' } : {},
+      })),
+      ...['feedback', 'mock-exam', 'homework'].map(sceneId => ({
+        groupId: group.id, sceneId, date: todayDate,
+        lessonTime: Date.parse(`${todayDate}T16:00:00+08:00`),
+        context: { 课程日期: todayDate },
+      })),
+    ]);
+    for (const event of sendEvents) event.businessId = `${event.sceneId}/${event.groupId}/${event.date}/demo-event-1`;
+    // 模考报告发布的历史样例与老师布置模考分开记录。
+    const reportGroup = customerGroups.find(group => group.id === 'g02');
+    reportGroup.records.push({ sentAt: referenceTime - 2 * hour, result: 'success', sceneId: 'mock-exam-report',
+      source: 'automatic', scene: '模考报告发布', template: '模考报告通知',
+      body: '李四同学，你的 IB 物理模考报告已发布。请登录唯寻网校查看成绩和老师的点评。', reason: '' });
+    const sendTasks = customerGroups.flatMap(group => group.records.map((record, index) => ({
+      id: `history-${group.id}-${index}`, sceneId: record.sceneId, sceneName: record.scene,
+      source: record.source, createdAt: record.sentAt,
+      status: record.result, date: '', items: [{ groupId: group.id, groupName: group.name,
+        robotName: group.robot || '未绑定', templateName: record.template, body: record.body,
+        status: record.result, reason: record.reason, sentAt: record.sentAt }],
+    }))).sort((a, b) => b.createdAt - a.createdAt);
+    // 同一业务消息只占一行；每次发送保存在 attempts，重试不会生成新的消息身份。
+    function prepareHistoryItem(task, item, index) {
+      item.messageId ??= `${task.id}-message-${index}`;
+      item.businessId ??= item.messageId;
+      item.firstAttemptAt ??= item.sentAt ?? task.createdAt;
+      item.attempts ??= ['success', 'failed'].includes(item.status)
+        ? [{ status: item.status, attemptedAt: item.sentAt ?? task.createdAt, reason: item.reason || '' }] : [];
+      if (tomorrowReminderSceneIds.includes(task.sceneId) && !item.expiresAt) {
+        const lessonDate = task.date || formatSendTime(item.lessonTime ?? task.createdAt + 24 * hour).slice(0, 10);
+        item.expiresAt = Date.parse(`${lessonDate}T00:00:00+08:00`);
+      }
+    }
+    for (const task of sendTasks) task.items.forEach((item, index) => prepareHistoryItem(task, item, index));
+
+    // 补充演示：当天失败、跨天仍待处理、已过期、已撤回。均为内存样例。
+    function addHistoryExample(id, groupId, sceneId, hoursAgo, reason, extra = {}) {
+      const group = customerGroups.find(group => group.id === groupId);
+      const scene = scenes.find(scene => scene.id === sceneId);
+      const sentAt = hoursAgo === 0
+        ? Math.max(Date.parse(`${todayDate}T00:00:00+08:00`), referenceTime - 5 * minute)
+        : referenceTime - hoursAgo * hour;
+      const template = scene.template;
+      const task = { id, sceneId, sceneName: scene.name, source: scene.trigger === 'manual' ? 'manual' : 'automatic',
+        createdAt: sentAt, status: 'failed', date: tomorrowReminderSceneIds.includes(sceneId) ? tomorrowDate : '', items: [] };
+      const item = { groupId, groupName: group.name, robotName: group.robot, templateId: template.id,
+        templateName: template.name, body: fillTemplate(template.body, group, sentAt + 24 * hour),
+        status: 'failed', reason, sentAt, ...extra };
+      prepareHistoryItem(task, item, 0);
+      task.items.push(item);
+      sendTasks.push(task);
+      group.records.unshift({ ...item, sceneId, scene: scene.name, source: task.source, template: template.name, result: 'failed' });
+    }
+    addHistoryExample('demo-lesson-today', 'g01', 'lesson', 0, '通道响应超时');
+    addHistoryExample('demo-lesson-offline', 'g04', 'lesson', 0, '机器人离线');
+    addHistoryExample('demo-lesson-expired', 'g01', 'lesson', 30, '通道响应超时',
+      { expiresAt: Date.parse(`${todayDate}T00:00:00+08:00`) });
+    addHistoryExample('demo-supervision-today', 'g01', 'supervision', 0, '通道响应超时');
+    addHistoryExample('demo-feedback-today', 'g01', 'feedback', 0, '消息发送失败');
+    addHistoryExample('demo-feedback-past', 'g01', 'feedback', 30, '通道响应超时');
+    addHistoryExample('demo-mock-today', 'g02', 'mock-exam', 0, '消息发送失败');
+    addHistoryExample('demo-mock-past', 'g02', 'mock-exam', 54, '通道响应超时');
+    addHistoryExample('demo-homework-today', 'g01', 'homework', 0, '通道响应超时');
+    addHistoryExample('demo-homework-withdrawn', 'g01', 'homework', 30, '消息发送失败', { invalidatedReason: '原作业已撤回' });
+
+    const messageHistory = document.getElementById('message-history');
+    const historyScene = document.getElementById('history-scene');
+    const historyDate = document.getElementById('history-date');
+    const historyRetryAll = document.getElementById('history-retry-all');
+    historyScene.innerHTML = '<option value="">全部场景</option>' + scenes.map(scene =>
+      `<option value="${scene.id}">${escapeHTML(scene.name)}</option>`).join('');
+    let historyScope = 'day';
+    let historyOpener;
+    const historyExpanded = new Set();
+    const historyStateLabels = {
+      success: ['发送成功', 'good'], failed: ['发送失败', 'bad'],
+      queued: ['等待重试', 'info'], sending: ['发送中', 'info'], pending: ['待发送', 'info'],
+      expired: ['已过期', ''], invalidated: ['已失效', ''],
+    };
+
+    function historyValidityIssue(task, item) {
+      if (item.invalidatedReason) return item.invalidatedReason;
+      if (item.expiresAt && Date.now() >= item.expiresAt) return '已过期，不再补发明日课程提醒';
+      return '';
+    }
+
+    function historyDisplayStatus(task, item) {
+      if (item.status !== 'failed' && !(item.status === 'pending' && item.parts)) return item.status;
+      return item.invalidatedReason ? 'invalidated' : historyValidityIssue(task, item) ? 'expired' : item.status;
+    }
+
+    function accessibleSendRows() {
+      const groups = new Map(customerGroups.filter(canAccessGroup).map(group => [group.id, group]));
+      const seen = new Set();
+      const rows = [];
+      for (const task of sendTasks) {
+        for (const item of task.items) {
+          const group = groups.get(item.groupId);
+          if (!group || seen.has(item.messageId)) continue;
+          seen.add(item.messageId);
+          rows.push({ task, item, group });
+        }
+      }
+      return rows;
+    }
+
+    function historyRows() {
+      return accessibleSendRows()
+        .filter(({ task }) => !historyScene.value || task.sceneId === historyScene.value)
+        .sort((a, b) => (b.item.firstAttemptAt ?? b.task.createdAt) - (a.item.firstAttemptAt ?? a.task.createdAt));
+    }
+
+    function pendingHistoryRows() {
+      return historyRows().filter(({ task, item }) => historyDisplayStatus(task, item) === 'failed' || (historyDisplayStatus(task, item) === 'pending' && item.parts));
+    }
+
+    function visibleHistoryRows() {
+      if (historyScope === 'pending') return pendingHistoryRows();
+      return historyRows().filter(({ item, task }) => historyScope === 'all'
+        || formatSendTime(item.firstAttemptAt ?? task.createdAt).slice(0, 10) === historyDate.value);
+    }
+
+    function historyRetryIssue(task, item) {
+      const group = customerGroups.find(group => group.id === item.groupId);
+      if (!canAccessGroup(group)) return '无权操作此消息';
+      if (item.status === 'pending' && item.parts) return '请在班主任工作台补发未成功的课节提醒';
+      if (item.status !== 'failed') return '仅可重试发送失败的消息';
+      if (['queued', 'sending'].includes(task.status)) return '此任务正在发送，请稍后再试';
+      const validity = historyValidityIssue(task, item);
+      if (validity) return validity;
+      const scene = scenes.find(scene => scene.id === task.sceneId);
+      if (!scene || !groupSceneEnabled(group, scene)) return '场景已停用或群不再符合发送条件';
+      return '';
+    }
+
+    function renderMessageHistory() {
+      if (!messageHistory.open) return;
+      for (const tab of messageHistory.querySelectorAll('[data-history-scope]')) {
+        tab.setAttribute('aria-pressed', String(tab.dataset.historyScope === historyScope));
+      }
+      document.getElementById('history-date-label').hidden = historyScope !== 'day';
+      document.getElementById('history-pending-count').textContent = pendingHistoryRows().length;
+      document.getElementById('history-notice').textContent = historyScope === 'pending'
+        ? '累计所有日期仍未发送成功且未失效的消息。重试成功后移出此列表，历史记录继续保留。'
+        : historyScope === 'all' ? '展示全部日期的消息及当前结果，展开可查看每次发送尝试。过期或已撤回的消息不再重试。'
+        : '默认查看今天首次发送的消息。重试更新原消息状态，历史尝试保留；以前未处理的失败消息请查看「累计待处理」。';
+      const rows = visibleHistoryRows();
+      const counts = { success: 0, pending: 0, failed: 0, sending: 0, expired: 0 };
+      for (const { task, item } of rows) {
+        const status = historyDisplayStatus(task, item);
+        counts[status === 'success' ? 'success' : status === 'pending' && item.parts ? 'pending' : status === 'failed' ? 'failed'
+          : ['sending', 'queued', 'pending'].includes(status) ? 'sending' : 'expired']++;
+      }
+      document.getElementById('history-summary').textContent = `共 ${rows.length} 条 · 成功 ${counts.success} · 待发送 ${counts.pending} · 失败 ${counts.failed} · 发送中 ${counts.sending} · 过期/失效 ${counts.expired}`;
+      historyRetryAll.disabled = !rows.some(({ task, item }) => !historyRetryIssue(task, item));
+      const markup = rows.map(({ task, item }) => {
+        const group = customerGroups.find(group => group.id === item.groupId);
+        const status = historyDisplayStatus(task, item);
+        const [label, tone] = historyStateLabels[status] || historyStateLabels.pending;
+        const issue = historyRetryIssue(task, item);
+        const expanded = historyExpanded.has(item.messageId);
+        return `<tr data-history-message="${escapeHTML(item.messageId)}">
+          <td>${escapeHTML(formatSendTime(item.firstAttemptAt ?? task.createdAt))}</td>
+          <td>${escapeHTML(group.customer.name)}<span class="muted">${escapeHTML(group.name)}</span></td>
+          <td>${escapeHTML(task.sceneName)}</td>
+          <td>${pill(label, tone)}${item.status === 'success' && item.attempts.length > 1 ? '<span class="muted">重试后成功</span>' : ''}</td>
+          <td>${escapeHTML(item.reason || '—')}${item.status === 'failed' && issue ? `<span class="muted">${escapeHTML(issue)}</span>` : ''}</td>
+          <td>${Math.max(0, item.attempts.length - 1)}</td>
+          <td><div class="history-row-actions"><button type="button" class="text-action" data-history-detail="${escapeHTML(item.messageId)}" aria-expanded="${expanded}" aria-controls="detail-${escapeHTML(item.messageId)}">${expanded ? '收起' : '查看消息'}</button>
+            ${item.status === 'failed' ? `<button type="button" class="text-action" data-history-retry="${escapeHTML(item.messageId)}" ${issue ? 'disabled' : ''} title="${escapeHTML(issue || '重试此条失败消息')}">重试</button>` : ''}</div></td>
+        </tr><tr class="history-detail" id="detail-${escapeHTML(item.messageId)}" ${expanded ? '' : 'hidden'}><td colspan="7">
+          <h3>消息正文</h3><div class="preview-box">${escapeHTML(item.body)}</div>
+          <h3>发送尝试 · ${item.attempts.length} 次</h3><ol class="history-attempts">${item.attempts.map(attempt =>
+            `<li>${escapeHTML(formatSendTime(attempt.attemptedAt))} · ${historyStateLabels[attempt.status]?.[0] || '发送失败'}${attempt.reason ? ` · ${escapeHTML(attempt.reason)}` : ''}</li>`).join('')}</ol>
+        </td></tr>`;
+      }).join('');
+      document.getElementById('history-table').innerHTML = `<table class="data-table history-table" aria-label="历史消息发送列表">
+        <colgroup><col style="width:15%"><col style="width:21%"><col style="width:12%"><col style="width:12%"><col style="width:18%"><col style="width:7%"><col style="width:15%"></colgroup>
+        <thead><tr><th>首次发送时间</th><th>学员 / 群名称</th><th>消息场景</th><th>当前状态</th><th>失败 / 不可重试原因</th><th>重试次数</th><th>操作</th></tr></thead>
+        <tbody>${markup || `<tr><td colspan="7" class="empty">${historyScope === 'pending' ? '暂无待处理的失败消息' : '暂无消息发送记录'}</td></tr>`}</tbody></table>`;
+    }
+
+    function showMessageHistory(sceneId) {
+      historyOpener = document.activeElement;
+      historyScope = 'day';
+      historyDate.value = formatSendTime(Date.now()).slice(0, 10);
+      historyScene.value = sceneId || '';
+      historyExpanded.clear();
+      messageHistory.showModal();
+      renderMessageHistory();
+    }
+
+    function retryableMessages(messageIds) {
+      const wanted = new Set(messageIds);
+      return accessibleSendRows().filter(({ task, item }) => wanted.has(item.messageId) && !historyRetryIssue(task, item));
+    }
+
+    function confirmHistoryRetry(messageIds) {
+      const targets = retryableMessages(messageIds);
+      if (!targets.length) { showFeedback('当前没有可重试的失败消息', true); return; }
+      if (!window.confirm(`确认重试 ${targets.length} 条失败消息？\n将发送原消息正文，已成功、发送中及过期/失效的消息会跳过。`)) return;
+      retryFailedMessages(targets.map(({ item }) => item.messageId));
+    }
+
+    function retryFailedMessages(messageIds) {
+      const targets = retryableMessages(messageIds);
+      if (!targets.length) { refreshSendActivity(); showFeedback('当前没有可重试的失败消息', true); return; }
+      const requestedBy = currentIdentity;
+      const tasks = new Set(targets.map(({ task }) => task));
+      for (const { item } of targets) item.status = 'queued';
+      for (const task of tasks) task.status = 'sending';
+      refreshSendActivity();
+      let index = 0;
+      let succeeded = 0;
+      function next() {
+        const { task, item } = targets[index];
+        item.status = 'sending';
+        refreshSendActivity();
+        window.setTimeout(() => {
+          const group = customerGroups.find(group => group.id === item.groupId);
+          const robot = robots.find(robot => robot.name === group?.robot);
+          const scene = scenes.find(scene => scene.id === task.sceneId);
+          const reason = !group || !robot ? '未绑定群机器人'
+            : requestedBy !== 'admin' && robot.ownerEmployeeId !== requestedBy ? '机器人归属员工已变更'
+            : historyValidityIssue(task, item) || (robot.state !== 'online' ? '机器人离线'
+              : !scene || !groupSceneEnabled(group, scene) ? '场景已停用或群不再符合发送条件' : '');
+          item.status = reason ? 'failed' : 'success';
+          item.reason = reason;
+          item.sentAt = Date.now();
+          item.robotName = robot?.name || '未绑定';
+          const attempt = { status: item.status, attemptedAt: item.sentAt, reason };
+          const parts = item.parts?.filter(part => part.status !== 'success');
+          for (const part of parts || []) {
+            part.status = item.status;
+            part.reason = reason;
+            part.attempts.push({ ...attempt });
+          }
+          item.attempts.push(parts ? { ...attempt, partIds: parts.map(part => part.id) } : attempt);
+          if (!reason) succeeded++;
+          if (group) group.records.unshift({ messageId: item.messageId, sentAt: item.sentAt, result: item.status,
+            sceneId: task.sceneId, source: 'retry', scene: task.sceneName, template: item.templateName,
+            body: parts ? parts.map(part => part.body).join('\n\n') : item.body, reason });
+          index++;
+          if (index < targets.length) { refreshSendActivity(); next(); }
+          else {
+            for (const task of tasks) {
+              const counts = sendCounts(task);
+              task.status = sendTaskResult(task);
+            }
+            refreshSendActivity();
+            if (requestedBy === currentIdentity) showFeedback(`模拟重试完成：成功 ${succeeded} 条，失败 ${targets.length - succeeded} 条`, succeeded < targets.length);
+          }
+        }, 900);
+      }
+      next();
+    }
+
+    for (const tab of messageHistory.querySelectorAll('[data-history-scope]')) tab.addEventListener('click', () => {
+      historyScope = tab.dataset.historyScope;
+      historyExpanded.clear();
+      renderMessageHistory();
+    });
+    for (const field of [historyScene, historyDate]) field.addEventListener('change', () => {
+      historyExpanded.clear(); renderMessageHistory();
+    });
+    messageHistory.addEventListener('click', event => {
+      const detail = event.target.closest('[data-history-detail]');
+      const retry = event.target.closest('[data-history-retry]');
+      if (detail) {
+        const id = detail.dataset.historyDetail;
+        if (historyExpanded.has(id)) historyExpanded.delete(id); else historyExpanded.add(id);
+        renderMessageHistory();
+        messageHistory.querySelector(`[data-history-detail="${id}"]`)?.focus();
+      }
+      if (retry) confirmHistoryRetry([retry.dataset.historyRetry]);
+    });
+    historyRetryAll.addEventListener('click', () => confirmHistoryRetry(visibleHistoryRows().map(({ item }) => item.messageId)));
+    for (const button of messageHistory.querySelectorAll('.dialog-close, [data-close-history]')) {
+      button.addEventListener('click', () => messageHistory.close());
+    }
+    messageHistory.addEventListener('close', () => {
+      document.getElementById('history-table').innerHTML = '';
+      historyExpanded.clear();
+      if (historyOpener?.isConnected) historyOpener.focus();
+    });
+    let previewSnapshot;
+    let nextSendTaskId = 1;
+
+    function sendTargets(scene, date) {
+      if (!scene?.enabled || !scene.template) return [];
+      return sendEvents.filter(event => event.sceneId === scene.id && event.date === date)
+        .filter(event => !sendTasks.some(task => task.items.some(item => item.businessId === event.businessId
+          && ['success', 'queued', 'sending', 'pending'].includes(item.status))))
+        .map(event => ({ ...event, group: customerGroups.find(group => group.id === event.groupId) }))
+        .filter(event => canAccessGroup(event.group) && groupSceneEnabled(event.group, scene));
+    }
+
+    function activeSendTask(sceneId) {
+      return sendTasks.find(task => task.sceneId === sceneId && ['queued', 'sending'].includes(task.status)
+        && task.items.some(item => canAccessGroup(customerGroups.find(group => group.id === item.groupId))));
+    }
+
+    function executedToday(sceneId) {
+      const date = formatSendTime(Date.now()).slice(0, 10);
+      return sendTasks.some(task => task.sceneId === sceneId
+        && !['queued', 'sending'].includes(task.status) && formatSendTime(task.createdAt).slice(0, 10) === date
+        && task.items.some(item => canAccessGroup(customerGroups.find(group => group.id === item.groupId))));
+    }
+
+    function sendTaskResult(task) {
+      return task.items.every(item => item.status === 'success') ? 'success'
+        : task.items.every(item => item.status === 'failed') ? 'failed' : 'mixed';
+    }
+
+    function sendCounts(task) {
+      const success = task.items.filter(item => item.status === 'success').length;
+      const failed = task.items.filter(item => item.status === 'failed').length;
+      return { success, failed, processed: success + failed, total: task.items.length };
+    }
+
+    function sceneConfigSignature(scene) {
+      return JSON.stringify([scene.enabled, scene.sendGroupTags, scene.template]);
+    }
+
+    function showSendPreview(options = {}) {
+      const { scene } = options;
+      if (scene && activeSendTask(scene.id)) {
+        showFeedback('该消息还在发送中，请勿重复操作', true);
+        return;
+      }
+      const date = options.date;
+      const targets = sendTargets(scene, date);
+      if (!targets.length) {
+        showFeedback(!scene?.enabled ? '当前场景已停用，请先启用' : !scene.template ? '请先配置消息模板' : '当前无符合场景配置的可发送对象', true);
+        return;
+      }
+      const items = targets.map(({ group, lessonTime, context, businessId }) => {
+        const previous = sendTasks.flatMap(task => task.items).find(item => item.businessId === businessId && item.status === 'failed');
+        if (previous) return { ...previous, attempts: [...previous.attempts], status: 'pending', reason: '', sentAt: null };
+        const template = scene.template;
+        return { groupId: group.id, groupName: group.name, robotName: group.robot, templateId: template.id,
+          templateName: template.name, body: fillTemplate(getOverride(group, scene, template) ?? template.body, group, lessonTime, context),
+          businessId, lessonTime, status: 'pending', reason: '', sentAt: null };
+      });
+      previewSnapshot = { sceneId: scene.id, sceneName: scene.name, configSignature: sceneConfigSignature(scene),
+        date, items, oneClick: Boolean(options.oneClick), repeatAcknowledged: executedToday(scene.id),
+        confirmedDay: formatSendTime(Date.now()).slice(0, 10) };
+      document.getElementById('send-preview-title').textContent = options.oneClick ? '确认一键发送' : '确认手动发送';
+      sendPreviewBody.innerHTML = `
+        <p class="impact" id="send-confirm-message">${tomorrowReminderSceneIds.includes(scene.id) && options.oneClick ? `确认发送${escapeHTML(scene.name)}？已成功发送的消息将自动跳过。` : '是否确认开始发送该消息？'}</p>
+        <dl class="detail-meta">${descriptionFields([
+          ['消息场景', scene.name], [scene.dateLabel, date],
+          ['目标群数', `${items.length} 个群`], ['触发方式', '手动发送'],
+        ])}</dl>`;
+      confirmManualSend.disabled = false;
+      sendPreview.showModal();
+    }
+
+    function refreshSendActivity() {
+      renderTeacherBatch();
+      renderTeacherMessageRecords();
+      renderMessageHistory();
+      if (groupDetail.open && groupDetail.dataset.view === 'records') {
+        const group = customerGroups.find(item => item.id === groupDetail.dataset.group);
+        if (group) renderGroupRecords(group);
+      }
+      if (!robotsView.hidden && !groupDetail.open && !document.getElementById('hosted-groups-dialog').open && !editor.open) {
+        renderRobots(new URLSearchParams(window.location.hash.split('?')[1]).get('robot'));
+      }
+    }
+
+    function startManualSend() {
+      if (!previewSnapshot || confirmManualSend.disabled) return;
+      const snapshot = previewSnapshot;
+      const scene = scenes.find(item => item.id === snapshot.sceneId);
+      if (scene && activeSendTask(scene.id)) {
+        previewSnapshot = null;
+        sendPreview.close();
+        showFeedback('该消息还在发送中，请勿重复操作', true);
+        return;
+      }
+      const targets = scene ? sendTargets(scene, snapshot.date) : [];
+      if (!scene || snapshot.configSignature !== sceneConfigSignature(scene) || targets.length !== snapshot.items.length
+        || (tomorrowReminderSceneIds.includes(scene.id) && snapshot.date !== formatSendTime(Date.now() + 24 * hour).slice(0, 10))
+        || snapshot.items.some(item => !targets.some(target => target.group.id === item.groupId))) {
+        showFeedback('场景配置或发送范围已变化，请重新预览。', true);
+        sendPreview.close();
+        return;
+      }
+      if (executedToday(scene.id) && (!snapshot.repeatAcknowledged || snapshot.confirmedDay !== formatSendTime(Date.now()).slice(0, 10))) {
+        snapshot.repeatAcknowledged = true;
+        snapshot.confirmedDay = formatSendTime(Date.now()).slice(0, 10);
+        document.getElementById('send-confirm-message').textContent = '今天已执行过发送，本次只发送尚未成功的消息，是否继续？';
+        return;
+      }
+      confirmManualSend.disabled = true;
+      const task = { ...snapshot, items: snapshot.items.map(item => ({ ...item })), id: `send-${nextSendTaskId++}`,
+        source: 'manual', requestedBy: currentIdentity, createdAt: Date.now(), status: 'queued' };
+      task.items.forEach((item, index) => prepareHistoryItem(task, item, index));
+      previewSnapshot = null;
+      sendTasks.unshift(task);
+      sendPreview.close();
+      refreshSendActivity();
+      showFeedback('已开始模拟发送，完成后将模拟推送钉钉通知');
+      let index = 0;
+      function sendNext() {
+        const item = task.items[index];
+        task.status = 'sending';
+        item.status = 'sending';
+        refreshSendActivity();
+        window.setTimeout(() => {
+          const group = customerGroups.find(group => group.id === item.groupId);
+          const currentScene = scenes.find(scene => scene.id === task.sceneId);
+          const robot = robots.find(robot => robot.name === group?.robot);
+          item.reason = !group || !robot ? '未绑定群机器人'
+            : task.requestedBy !== 'admin' && robot.ownerEmployeeId !== task.requestedBy ? '机器人归属员工已变更'
+            : group.robot !== item.robotName ? '托管机器人已变更，请重新发起发送'
+            : historyValidityIssue(task, item) ? historyValidityIssue(task, item)
+            : robot.state !== 'online' ? '机器人离线'
+            : !currentScene || !groupSceneEnabled(group, currentScene) ? '场景已停用，或群标签不再匹配'
+            : currentScene.template?.id !== item.templateId ? '消息模板已删除' : '';
+          item.status = item.reason ? 'failed' : 'success';
+          item.sentAt = Date.now();
+          item.attempts.push({ status: item.status, attemptedAt: item.sentAt, reason: item.reason });
+          if (group) {
+            group.records.unshift({ messageId: item.messageId, sentAt: item.sentAt, result: item.status, sceneId: task.sceneId,
+              source: 'manual', scene: task.sceneName, template: item.templateName, body: item.body, reason: item.reason });
+          }
+          index++;
+          if (index < task.items.length) {
+            refreshSendActivity();
+            window.setTimeout(sendNext, 400);
+          } else {
+            const counts = sendCounts(task);
+            task.status = sendTaskResult(task);
+            task.notification = { sentAt: Date.now(), body: `「${task.sceneName}」消息发送完成。\n成功 ${counts.success} 个群，失败 ${counts.failed} 个群。` };
+            refreshSendActivity();
+            if (task.requestedBy === currentIdentity) showFeedback(`模拟发送已完成：成功 ${counts.success} 个群，失败 ${counts.failed} 个群；已模拟推送钉钉通知`, counts.failed > 0);
+          }
+        }, 1000);
+      }
+      window.setTimeout(sendNext, 600);
+    }
+
+    confirmManualSend.addEventListener('click', startManualSend);
+    for (const button of sendPreview.querySelectorAll('.dialog-close, [data-close-preview]')) {
+      button.addEventListener('click', () => { previewSnapshot = null; sendPreview.close(); });
+    }
+    sendPreview.addEventListener('cancel', () => { previewSnapshot = null; });
+
+
+    const teacherWorkbench = document.getElementById('teacher-workbench');
+    const teacherTodo = document.getElementById('teacher-todo');
+    const teacherTodoNav = document.getElementById('teacher-todo-nav');
+    const teacherMessagesNav = document.getElementById('teacher-messages-nav');
+    const teacherScheduleNav = document.getElementById('teacher-schedule-nav');
+    const teacherServiceToggle = document.getElementById('teacher-service-toggle');
+    const teacherServiceMenu = document.getElementById('teacher-service-menu');
+    const teacherGroupMessagesNav = document.getElementById('teacher-group-messages-nav');
+    const teacherMessageCenter = document.getElementById('teacher-message-center');
+    const teacherGroupMessages = document.getElementById('teacher-group-messages');
+    const teacherMessageFilters = document.getElementById('teacher-message-filters');
+    const teacherMessageRows = document.getElementById('teacher-message-rows');
+    const teacherRetryConfirm = document.getElementById('teacher-retry-confirm');
+    const teacherMessagePages = document.getElementById('teacher-message-pages');
+    const teacherMessageFilterError = document.getElementById('teacher-message-filter-error');
+    const teacherMessagePageSize = 20;
+    let teacherMessagePage = 1;
+    let teacherMessageFilter = {};
+    const workbenchSwitch = document.getElementById('workbench-switch');
+    const workbenchMenu = document.getElementById('workbench-menu');
+    const teacherBatchDialog = document.getElementById('teacher-batch-dialog');
+    const teacherBatchStatus = document.getElementById('teacher-batch-status');
+    const teacherBatchSend = document.getElementById('teacher-batch-send');
+    const teacherSendConfirm = document.getElementById('teacher-send-confirm');
+    const teacherSendConfirmSubmit = document.getElementById('teacher-send-confirm-submit');
+    let teacherConfirmation = null;
+    const teacherRoleToggle = document.getElementById('teacher-role-toggle');
+    let lastQianxunRoute = robotRoute();
+    let teacherSelectedDate = todayDate;
+    let teacherTab = 'lessons';
+    let teacherBatchDate = tomorrowDate;
+    const teacherTimeZones = [
+      { id: 'Asia/Shanghai', label: '北京时间' }, { id: 'Asia/Singapore', label: '新加坡时间' },
+      { id: 'Europe/London', label: '英国时间' }, { id: 'America/New_York', label: '纽约时间' },
+    ];
+    const teacherDraftZones = new Map();
+    const teacherLessonPatterns = [
+      { id: 't1', groupIds: ['g01'], start: '08:20', end: '10:20', name: '英研留学—升学规划课—综合&经管—1v1', subject: '升学规划课—经管—线上', teacher: '李春玲', room: '暂未安排教室', mode: '线上', classType: 'individual' },
+      { id: 't2', groupIds: ['g01'], start: '10:30', end: '12:30', name: '英研课程—英国大学课程—化学—1v1', subject: '英国大学课程—化学—线上', teacher: '李春玲', room: '暂未安排教室', mode: '线上', classType: 'individual' },
+      { id: 't3', groupIds: ['g01'], start: '13:30', end: '15:30', name: '英研留学—升学规划课—综合&经管—1v1', subject: '升学规划课—综合—线上', teacher: '李春玲', room: '暂未安排教室', mode: '线上', classType: 'individual' },
+      { id: 't4', groupIds: ['g02', 'g04'], start: '16:00', end: '18:00', name: '教室匹配—预设班—cs国贸—督学班级', subject: 'ALEVEL—物理—AQA—线下', teacher: '测试511', room: 'cs国贸1楼1F—09（多4座）', mode: '线下', classType: 'class' },
+      { id: 't5', groupIds: ['g05'], start: '18:30', end: '20:30', name: '测试1130—03—英联邦学科—ALEVEL—心理—1v3', subject: 'ALEVEL—心理—AQA—线下', teacher: '李春玲', room: '暂未安排教室', mode: '线下', classType: 'class' },
+      { id: 't6', groupIds: ['g02', 'g04'], start: '21:00', end: '23:00', name: '教室匹配—预设班—cs国贸—督学班级', subject: 'ALEVEL—高数A—AQA—IAL—OMO', teacher: '测试511', room: 'cs国贸1楼1F—09（多4座）', mode: 'OMO', classType: 'class' },
+    ];
+    const teacherSupervisionPatterns = [
+      { id: 's1', groupIds: ['g01'], start: '19:00', end: '20:00', name: '课后督学', subject: '数学督学', teacher: '周苏红', room: '线上督学', mode: '线上', classType: 'individual', supervision: true },
+    ];
+    function teacherShiftDate(date, days) {
+      return new Date(Date.parse(`${date}T00:00:00Z`) + days * 24 * hour).toISOString().slice(0, 10);
+    }
+    function teacherLessons(supervision = false) {
+      return (supervision ? teacherSupervisionPatterns : teacherLessonPatterns).map(lesson => ({ ...lesson,
+        groups: lesson.groupIds.map(id => customerGroups.find(group => group.id === id)).filter(canAccessGroup),
+      })).filter(lesson => lesson.groups.length);
+    }
+    function setTeacherServiceExpanded(expanded) {
+      teacherServiceMenu.hidden = !expanded;
+      teacherServiceToggle.setAttribute('aria-expanded', String(expanded));
+    }
+    teacherServiceToggle.addEventListener('click', () => setTeacherServiceExpanded(teacherServiceMenu.hidden));
+
+    function setWorkbenchChrome(isTeacher, path) {
+      const showTodo = isTeacher && path === '#class-teacher/todo';
+      const showMessages = isTeacher && path === '#class-teacher/messages';
+      const showGroupMessages = isTeacher && path === teacherGroupMessagesNav.getAttribute('href');
+      const showSchedule = isTeacher && !showMessages && !showGroupMessages && !showTodo;
+      document.body.classList.toggle('teacher-mode', isTeacher);
+      document.getElementById('qianxun-nav').hidden = isTeacher;
+      document.getElementById('teacher-nav').hidden = !isTeacher;
+      document.querySelector('.breadcrumb').hidden = isTeacher;
+      document.getElementById('teacher-first-lessons').hidden = !isTeacher;
+      document.getElementById('teacher-share').hidden = !isTeacher;
+      teacherWorkbench.hidden = !showSchedule;
+      teacherTodo.hidden = !showTodo;
+      teacherMessagesNav.hidden = !isTeacher;
+      teacherMessageCenter.hidden = !showMessages;
+      teacherGroupMessages.hidden = !showGroupMessages;
+      if (showGroupMessages) setTeacherServiceExpanded(true);
+      if (!showGroupMessages) teacherMessageRows.replaceChildren();
+      setCurrentLink([teacherTodoNav, teacherScheduleNav], showTodo ? teacherTodoNav : showSchedule ? teacherScheduleNav : null);
+      setCurrentLink([teacherMessagesNav], showMessages ? teacherMessagesNav : null);
+      setCurrentLink([teacherGroupMessagesNav], showGroupMessages ? teacherGroupMessagesNav : null);
+      document.querySelector('.topbar-title').textContent = isTeacher ? '班主任工作台' : '千寻工作台';
+      document.querySelector('.brand-name').innerHTML = isTeacher ? 'VISION ACADEMY' : '<span>千寻</span>工作台';
+      document.querySelector('.brand small').textContent = isTeacher ? '唯寻国际教育' : '让协作更加高效!';
+      for (const button of workbenchMenu.querySelectorAll('[data-workbench]')) {
+        const active = button.dataset.workbench === (isTeacher ? 'teacher' : 'qianxun');
+        button.setAttribute('aria-current', String(active)); button.querySelector('span').hidden = !active;
+      }
+      workbenchMenu.hidden = true; workbenchSwitch.setAttribute('aria-expanded', 'false');
+      if (!isTeacher && window.location.hash) lastQianxunRoute = window.location.hash;
+    }
+    function renderTeacherMessageRecords() {
+      if (teacherGroupMessages.hidden) return;
+      const { student, status, startDate, endDate } = teacherMessageFilter;
+      const rows = accessibleSendRows().map(({ task, item, group }) => {
+        const sentAt = item.sentAt ?? item.attempts?.at(-1)?.attemptedAt;
+        return { task, item, group, sentAt, status: item.status === 'queued' ? 'sending' : item.status };
+      }).filter(row => {
+        if (student && !formatPerson(row.group.customer).toLowerCase().includes(student)) return false;
+        if (status && row.status !== status) return false;
+        if (!startDate && !endDate) return true;
+        if (row.sentAt == null) return false;
+        const sentDate = formatSendTime(row.sentAt).slice(0, 10);
+        return (!startDate || sentDate >= startDate) && (!endDate || sentDate <= endDate);
+      }).sort((a, b) => (b.sentAt ?? b.task.createdAt) - (a.sentAt ?? a.task.createdAt));
+
+      const totalPages = Math.max(1, Math.ceil(rows.length / teacherMessagePageSize));
+      teacherMessagePage = Math.min(teacherMessagePage, totalPages);
+      const start = (teacherMessagePage - 1) * teacherMessagePageSize;
+      teacherMessageRows.innerHTML = rows.slice(start, start + teacherMessagePageSize).map(({ task, item, group, sentAt, status }) => {
+        const [label, tone] = historyStateLabels[status] || historyStateLabels.pending;
+        const failed = status === 'failed';
+        const retryIssue = failed ? historyRetryIssue(task, item) : '';
+        return `<tr>
+          <td>${escapeHTML(group.customer.name)}<span class="muted teacher-message-code">${escapeHTML(group.customer.employeeNumber)}</span></td>
+          <td>${escapeHTML(item.groupName || group.name)}</td>
+          <td>${escapeHTML(item.robotName || '—')}</td>
+          <td><div class="message-copy-layout"><span class="message-id-cell">${escapeHTML(item.messageId)}</span>
+            <button type="button" class="text-action message-copy-button" data-copy-teacher-message-id="${escapeHTML(item.messageId)}" aria-label="复制消息 ID" title="复制消息 ID"></button></div></td>
+          <td><div class="message-copy-layout"><div class="message-copy-cell"${item.body ? ` title="${escapeHTML(item.body)}"` : ''}>${escapeHTML(item.body || '—')}</div>
+            ${item.body ? `<button type="button" class="text-action message-copy-button" data-copy-teacher-message="${escapeHTML(item.messageId)}" aria-label="复制${escapeHTML(group.customer.name)}的消息全文" title="复制全文"></button>` : ''}</div></td>
+          <td>${pill(label, tone)}</td>
+          <td>${failed ? escapeHTML(item.reason || '暂无失败原因') : '—'}</td>
+          <td>${sentAt == null ? '—' : `<time datetime="${new Date(sentAt).toISOString()}">${formatSendTime(sentAt)}</time>`}</td>
+          <td>${failed ? `<button type="button" class="text-action" data-retry-teacher-message="${escapeHTML(item.messageId)}"${retryIssue ? ` disabled title="${escapeHTML(retryIssue)}"` : ''}>重新发送</button>` : '—'}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="9" class="empty">暂无符合条件的消息记录</td></tr>';
+      teacherMessagePages.innerHTML = `<span class="muted">共 ${rows.length} 条</span>
+        <button type="button" class="action" data-message-page-step="-1" ${teacherMessagePage === 1 ? 'disabled' : ''}>上一页</button>
+        <span class="muted">${teacherMessagePage} / ${totalPages}</span>
+        <button type="button" class="action" data-message-page-step="1" ${teacherMessagePage === totalPages ? 'disabled' : ''}>下一页</button>`;
+    }
+
+    async function copyTeacherMessage(button) {
+      const copyId = button.hasAttribute('data-copy-teacher-message-id');
+      const messageId = copyId ? button.dataset.copyTeacherMessageId : button.dataset.copyTeacherMessage;
+      const record = accessibleSendRows().find(({ item }) => item.messageId === messageId);
+      const value = copyId ? record?.item.messageId : record?.item.body;
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.readOnly = true;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.append(input);
+        input.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch { /* Some browsers disable fallback copying. */ }
+        finally { input.remove(); button.focus({ preventScroll: true }); }
+        if (!copied) { showFeedback(copyId ? '复制消息 ID 失败' : '复制失败，请选中消息正文手动复制', true); return; }
+      }
+      showFeedback(copyId ? '已复制消息 ID' : '已复制消息内容');
+    }
+
+    teacherMessageFilters.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = new FormData(teacherMessageFilters);
+      const startDate = values.get('startDate');
+      const endDate = values.get('endDate');
+      const invalid = startDate && endDate && startDate > endDate;
+      teacherMessageFilterError.hidden = !invalid;
+      teacherMessageFilterError.textContent = invalid ? '结束日期不能早于开始日期。' : '';
+      if (invalid) return;
+      teacherMessageFilter = { student: values.get('student').trim().toLowerCase(), status: values.get('status'), startDate, endDate };
+      teacherMessagePage = 1;
+      renderTeacherMessageRecords();
+    });
+    teacherMessageFilters.addEventListener('reset', () => {
+      teacherMessageFilter = {};
+      teacherMessagePage = 1;
+      teacherMessageFilterError.hidden = true;
+      renderTeacherMessageRecords();
+    });
+    teacherMessagePages.addEventListener('click', event => {
+      const button = event.target.closest('[data-message-page-step]');
+      if (!button || button.disabled) return;
+      const step = button.dataset.messagePageStep;
+      teacherMessagePage += Number(step);
+      renderTeacherMessageRecords();
+      const nextButton = teacherMessagePages.querySelector(`[data-message-page-step="${step}"]:not(:disabled)`);
+      (nextButton || teacherMessagePages.querySelector('button:not(:disabled)'))?.focus();
+    });
+    teacherMessageRows.addEventListener('click', event => {
+      const button = event.target.closest('[data-copy-teacher-message], [data-copy-teacher-message-id]');
+      if (button) copyTeacherMessage(button);
+      const retry = event.target.closest('[data-retry-teacher-message]');
+      if (retry && !retry.disabled && !teacherRetryConfirm.open) {
+        teacherRetryConfirm.dataset.messageId = retry.dataset.retryTeacherMessage;
+        teacherRetryConfirm.showModal();
+      }
+    });
+    document.getElementById('teacher-retry-cancel').addEventListener('click', () => teacherRetryConfirm.close());
+    document.getElementById('teacher-retry-submit').addEventListener('click', () => {
+      if (!teacherRetryConfirm.open) return;
+      teacherRetryConfirm.close();
+      retryFailedMessages([teacherRetryConfirm.dataset.messageId]);
+    });
+    function renderTeacherSchedule() {
+      const dayOfWeek = new Date(`${teacherSelectedDate}T00:00:00Z`).getUTCDay();
+      const sunday = teacherShiftDate(teacherSelectedDate, -dayOfWeek);
+      document.getElementById('teacher-week').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, index) => {
+        const date = teacherShiftDate(sunday, index);
+        return `<button type="button" data-teacher-date="${date}" aria-pressed="${date === teacherSelectedDate}" aria-label="${date}"><span>${label}</span><span>${Number(date.slice(8))}</span></button>`;
+      }).join('');
+      document.getElementById('teacher-month').value = teacherSelectedDate.slice(0, 7);
+      const lessons = teacherLessons(teacherTab === 'supervision').filter(lesson => teacherRoleToggle.getAttribute('aria-checked') === 'true' || lesson.classType === 'class');
+      document.getElementById('teacher-lesson-count').textContent = `(${teacherLessons().length})`;
+      for (const button of teacherWorkbench.querySelectorAll('[data-teacher-tab]')) button.setAttribute('aria-pressed', String(button.dataset.teacherTab === teacherTab));
+      document.getElementById('teacher-schedule-rows').innerHTML = lessons.map((lesson, index) => `<tr>
+        <td>${index + 1}</td><td>${lesson.groups.map(group => `<span class="teacher-student"><b>黑金</b> ${escapeHTML(group.customer.name)}</span>`).join('')}</td>
+        <td>${lesson.start} – ${lesson.end} <span class="teacher-link">♧</span></td><td>${escapeHTML(lesson.name)}</td>
+        <td><span class="teacher-check">●</span> ${escapeHTML(lesson.teacher)}</td><td>${escapeHTML(lesson.room)}</td>
+        <td>${escapeHTML(lesson.subject)}</td><td>${lesson.mode}</td><td>${teacherSelectedDate < todayDate ? '已结束' : '未开始'}</td>
+        <td class="teacher-signin">0/${lesson.groups.length}</td><td>未布置</td><td>—</td><td><span class="teacher-link">未确认</span></td>
+      </tr>`).join('') || '<tr><td colspan="13" class="empty">暂无课程</td></tr>';
+    }
+    function teacherFormatLessonTime(date, time, zone) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('zh-CN', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(Date.parse(`${date}T${time}:00+08:00`)).map(part => [part.type, part.value]));
+      return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+    }
+    function teacherBuildBody(group, lessons, zone, scene, lessonOffset = 0) {
+      if (!scene.template) return '请先配置该场景的消息模板';
+      const label = teacherTimeZones.find(item => item.id === zone).label;
+      const body = getOverride(group, scene, scene.template) ?? scene.template.body;
+      return lessons.map((lesson, index) => fillTemplate(body, group,
+        Date.parse(`${teacherBatchDate}T${lesson.start}:00+08:00`), {
+          明日日期: teacherBatchDate,
+          课节序号: index + lessonOffset + 1,
+          课程时间: `${teacherFormatLessonTime(teacherBatchDate, lesson.start, zone)} – ${teacherFormatLessonTime(teacherBatchDate, lesson.end, zone)}`,
+          '科目&班型': lesson.subject, 科目: lesson.subject,
+          授课老师: lesson.teacher, 教室: lesson.room,
+          督导老师: lesson.teacher, 督学形式: lesson.mode,
+        }).replace('时区：北京时间', `时区：${label}`)).join('\n\n');
+    }
+    function teacherReminderRows() {
+      return tomorrowReminderSceneIds.flatMap(sceneId => {
+        const scene = scenes.find(item => item.id === sceneId);
+        const allLessons = teacherLessons(sceneId === 'supervision');
+        const groups = [...new Set(allLessons.flatMap(lesson => lesson.groups))];
+        return groups.map(group => {
+          const lessons = allLessons.filter(lesson => lesson.groupIds.includes(group.id));
+          const businessId = `${scene.id}/${group.id}/${teacherBatchDate}/demo-event-1`;
+          const prior = sendTasks.flatMap(task => task.items).find(item => item.businessId === businessId);
+          const zone = prior?.timeZone || teacherDraftZones.get(businessId) || 'Asia/Shanghai';
+          return { scene, group, lessons, businessId, zone, prior, status: prior?.status || 'pending',
+            body: prior?.body || teacherBuildBody(group, lessons, zone, scene) };
+        });
+      });
+    }
+    function teacherReminderBusy() {
+      return tomorrowReminderSceneIds.some(sceneId => activeSendTask(sceneId));
+    }
+    function teacherSendableRows() {
+      return teacherVisibleReminders().filter(row => ['pending', 'failed'].includes(row.status)
+        && row.scene.enabled && row.scene.template);
+    }
+    function teacherVisibleReminders() {
+      return teacherReminderRows().filter(row => !teacherBatchStatus.value
+        || (teacherBatchStatus.value === 'sending' ? ['sending', 'queued'].includes(row.status) : row.status === teacherBatchStatus.value));
+    }
+    function renderTeacherBatch() {
+      if (!teacherBatchDialog.open) return;
+      const rows = teacherReminderRows();
+      const visible = teacherVisibleReminders();
+      const counts = { pending: 0, sending: 0, success: 0, failed: 0 };
+      for (const row of rows) counts[row.status === 'queued' ? 'sending' : row.status]++;
+      document.getElementById('teacher-batch-progress').innerHTML = `<span>共 ${rows.length} 条</span><span>待发送 ${counts.pending}</span><span>发送中 ${counts.sending}</span><span>成功 ${counts.success}</span><span>失败 ${counts.failed}</span>`;
+      const count = teacherSendableRows().length;
+      const busy = teacherReminderBusy();
+      const expired = teacherBatchDate !== formatSendTime(Date.now() + 24 * hour).slice(0, 10);
+      const enabled = rows.some(row => row.scene.enabled && row.scene.template);
+      teacherBatchSend.disabled = busy || !count || expired || !enabled;
+      teacherBatchSend.textContent = busy ? '发送中…' : !enabled ? '提醒场景未配置或已停用' : expired ? '日期已更新，请重新打开' : teacherBatchStatus.value === 'failed'
+        ? `重试失败消息（${count}）` : !count && counts.success === rows.length && rows.length ? '已全部发送成功' : '立即发送明日上课提醒';
+      document.getElementById('teacher-batch-table').innerHTML = `<table class="data-table teacher-batch-table" aria-label="明日提醒发送列表">
+        <colgroup><col style="width:16%"><col style="width:24%"><col style="width:13%"><col style="width:14%"><col style="width:11%"><col style="width:14%"><col style="width:8%"></colgroup>
+        <thead><tr><th>学生姓名</th><th>明日课程</th><th>上课日期</th><th>时区</th><th>发送状态</th><th>最近发送时间</th><th>操作</th></tr></thead><tbody>${visible.map(row => {
+          const state = historyStateLabels[row.status] || historyStateLabels.pending;
+          const lastSentAt = row.prior?.sentAt ?? row.prior?.attempts?.at(-1)?.attemptedAt;
+          const sendDisabled = busy || expired || !['pending', 'failed'].includes(row.status) || !row.scene.enabled || !row.scene.template;
+          return `<tr><td>${escapeHTML(formatPerson(row.group.customer))}</td>
+            <td>${[...new Set(row.lessons.map(lesson => lesson.subject))].map(course => escapeHTML(course)).join('<br>')}</td>
+            <td>${escapeHTML(teacherBatchDate)}</td>
+            <td><select class="field" data-teacher-zone="${row.businessId}" aria-label="${escapeHTML(row.group.customer.name)}的时区" ${row.prior || busy ? 'disabled' : ''}>${teacherTimeZones.map(zone => `<option value="${zone.id}" ${zone.id === row.zone ? 'selected' : ''}>${zone.label}</option>`).join('')}</select></td>
+            <td>${pill(state[0], state[1])}${row.prior?.reason && ['failed', 'pending'].includes(row.status) ? `<p class="muted">${row.prior.parts ? `已成功 ${row.prior.parts.filter(part => part.status === 'success').length}/${row.prior.parts.length} 节课<br>` : ''}${escapeHTML(row.prior.reason)}</p>` : ''}</td>
+            <td>${lastSentAt ? escapeHTML(formatSendTime(lastSentAt)) : '—'}</td>
+            <td><button type="button" class="text-action" data-teacher-send-row="${row.businessId}" ${sendDisabled ? 'disabled' : ''}>发送消息</button></td></tr>`;
+        }).join('') || '<tr><td colspan="7" class="empty">当前条件下暂无提醒消息</td></tr>'}</tbody></table>`;
+    }
+    function showTeacherBatch() {
+      teacherBatchDate = formatSendTime(Date.now() + 24 * hour).slice(0, 10);
+      teacherBatchStatus.value = '';
+      teacherBatchDialog.showModal(); renderTeacherBatch();
+    }
+    function sendTeacherBatch(businessId) {
+      if (teacherReminderBusy() || teacherBatchDate !== formatSendTime(Date.now() + 24 * hour).slice(0, 10)) { renderTeacherBatch(); return; }
+      const rows = teacherSendableRows().filter(row => typeof businessId !== 'string' || row.businessId === businessId);
+      if (!rows.length || teacherSendConfirm.open) return;
+      teacherConfirmation = { date: teacherBatchDate, identity: currentIdentity, businessIds: rows.map(row => row.businessId) };
+      teacherSendConfirmSubmit.disabled = false;
+      teacherSendConfirm.showModal();
+    }
+    function teacherMessageParts(row) {
+      if (row.prior?.parts) return row.prior.parts.map(part => ({ ...part, attempts: [...(part.attempts || [])] }));
+      // 旧消息没有课节回执时作为一个完整快照处理，不能推测哪些课节已成功。
+      if (row.prior) return [{ id: `${row.businessId}/legacy`, body: row.prior.body, status: row.prior.status, attempts: [] }];
+      return row.lessons.map((lesson, index) => ({ id: `${row.businessId}/${lesson.id}`,
+        body: teacherBuildBody(row.group, [lesson], row.zone, row.scene, index), status: 'pending', attempts: [],
+        // 本地通道暂时失败样例，便于体验待发送提醒的再次补发。
+        mockFailOnce: row.group.id === 'g02' && row.scene.id === 'lesson' && index === row.lessons.length - 1 && index > 0,
+      }));
+    }
+    function confirmTeacherBatchSend() {
+      const confirmation = teacherConfirmation;
+      if (!confirmation || teacherSendConfirmSubmit.disabled) return;
+      teacherSendConfirmSubmit.disabled = true;
+      teacherSendConfirm.close();
+      teacherConfirmation = null;
+      if (!teacherBatchDialog.open || confirmation.identity !== currentIdentity || confirmation.date !== teacherBatchDate
+        || teacherReminderBusy() || teacherBatchDate !== formatSendTime(Date.now() + 24 * hour).slice(0, 10)) { renderTeacherBatch(); return; }
+      const wanted = new Set(confirmation.businessIds);
+      const rows = teacherSendableRows().filter(row => wanted.has(row.businessId));
+      if (!rows.length) { renderTeacherBatch(); return; }
+      const tasks = tomorrowReminderSceneIds.flatMap(sceneId => {
+        const scene = scenes.find(item => item.id === sceneId);
+        const sceneRows = rows.filter(row => row.scene === scene);
+        if (!sceneRows.length) return [];
+        const task = { id: `teacher-send-${nextSendTaskId++}`, sceneId: scene.id, sceneName: scene.name, source: 'manual',
+          date: teacherBatchDate, createdAt: Date.now(), requestedBy: currentIdentity, status: 'queued', items: sceneRows.map(row => {
+            const parts = teacherMessageParts(row);
+            for (const part of parts) if (part.status !== 'success') part.status = 'queued';
+            return { ...(row.prior || {}), groupId: row.group.id, groupName: row.group.name, robotName: row.group.robot,
+              businessId: row.businessId, timeZone: row.zone, templateId: row.prior?.templateId || scene.template.id,
+              templateName: row.prior?.templateName || scene.template.name, body: row.prior?.body || parts.map(part => part.body).join('\n\n'),
+              parts, status: 'queued', reason: '', sentAt: null, attempts: [...(row.prior?.attempts || [])] };
+          }) };
+        task.items.forEach((item, index) => prepareHistoryItem(task, item, index));
+        return [task];
+      });
+      const entries = tasks.flatMap(task => task.items.map(item => ({ task, item,
+        parts: item.parts.filter(part => part.status !== 'success') }))).filter(entry => entry.parts.length);
+      if (!entries.length) { renderTeacherBatch(); return; }
+      sendTasks.unshift(...tasks); refreshSendActivity();
+      let index = 0;
+      function nextMessage() {
+        const { task, item, parts } = entries[index];
+        const scene = scenes.find(scene => scene.id === task.sceneId);
+        task.status = 'sending'; item.status = 'sending';
+        let partIndex = 0;
+        function nextPart() {
+          const part = parts[partIndex]; part.status = 'sending'; refreshSendActivity();
+          window.setTimeout(() => {
+            const group = customerGroups.find(group => group.id === item.groupId);
+            const robot = robots.find(robot => robot.name === group?.robot);
+            const reason = !group || !robot ? '未绑定群机器人'
+              : task.requestedBy !== 'admin' && robot.ownerEmployeeId !== task.requestedBy ? '机器人归属员工已变更'
+              : group.robot !== item.robotName ? '托管机器人已变更，请重新确认'
+              : historyValidityIssue(task, item) || (robot.state !== 'online' ? '机器人离线'
+                : !groupSceneEnabled(group, scene) ? '场景已停用或群标签不匹配'
+                : part.mockFailOnce && !part.attempts.length ? '通道响应超时，请稍后重试' : '');
+            part.status = reason ? 'failed' : 'success'; part.reason = reason;
+            part.attempts.push({ status: part.status, attemptedAt: Date.now(), reason });
+            partIndex++;
+            if (partIndex < parts.length) { nextPart(); return; }
+            const succeeded = item.parts.filter(part => part.status === 'success').length;
+            item.status = succeeded === item.parts.length ? 'success' : succeeded ? 'pending' : 'failed';
+            item.reason = [...new Set(item.parts.filter(part => part.status === 'failed').map(part => part.reason))].join('；');
+            item.sentAt = Date.now();
+            item.attempts.push({ status: item.status, attemptedAt: item.sentAt, reason: item.reason, partIds: parts.map(part => part.id) });
+            if (group) group.records.unshift({ messageId: item.messageId, sceneId: scene.id, scene: scene.name, source: 'manual',
+              template: item.templateName, body: parts.map(part => part.body).join('\n\n'), result: item.status, reason: item.reason, sentAt: item.sentAt });
+            if (task.items.every(item => ['success', 'pending', 'failed'].includes(item.status))) task.status = sendTaskResult(task);
+            index++;
+            if (index < entries.length) nextMessage();
+            else {
+              const counts = { success: 0, pending: 0, failed: 0 };
+              for (const entry of entries) counts[entry.item.status]++;
+              refreshSendActivity();
+              if (task.requestedBy === currentIdentity) showFeedback(`模拟发送完成：成功 ${counts.success} 条，待发送 ${counts.pending} 条，失败 ${counts.failed} 条`, counts.pending + counts.failed > 0);
+            }
+          }, 700);
+        }
+        nextPart();
+      }
+      nextMessage();
+    }
+    workbenchSwitch.addEventListener('click', () => {
+      workbenchMenu.hidden = !workbenchMenu.hidden;
+      workbenchSwitch.setAttribute('aria-expanded', String(!workbenchMenu.hidden));
+      if (!workbenchMenu.hidden) workbenchMenu.querySelector('[aria-current="true"]')?.focus();
+    });
+    for (const button of workbenchMenu.querySelectorAll('[data-workbench]')) button.addEventListener('click', () => {
+      window.location.hash = button.dataset.workbench === 'teacher' ? '#class-teacher/schedule' : lastQianxunRoute;
+      workbenchMenu.hidden = true; workbenchSwitch.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('click', event => {
+      if (!workbenchSwitch.contains(event.target) && !workbenchMenu.contains(event.target)) {
+        workbenchMenu.hidden = true; workbenchSwitch.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !workbenchMenu.hidden) { workbenchMenu.hidden = true; workbenchSwitch.setAttribute('aria-expanded', 'false'); workbenchSwitch.focus(); }
+    });
+    teacherWorkbench.addEventListener('click', event => {
+      const day = event.target.closest('[data-teacher-date]');
+      const tab = event.target.closest('[data-teacher-tab]');
+      if (day) { teacherSelectedDate = day.dataset.teacherDate; renderTeacherSchedule(); }
+      if (tab) { teacherTab = tab.dataset.teacherTab; renderTeacherSchedule(); }
+    });
+    document.getElementById('teacher-prev-week').addEventListener('click', () => { teacherSelectedDate = teacherShiftDate(teacherSelectedDate, -7); renderTeacherSchedule(); });
+    document.getElementById('teacher-next-week').addEventListener('click', () => { teacherSelectedDate = teacherShiftDate(teacherSelectedDate, 7); renderTeacherSchedule(); });
+    document.getElementById('teacher-month').addEventListener('change', event => { if (event.target.value) { teacherSelectedDate = `${event.target.value}-01`; renderTeacherSchedule(); } });
+    teacherRoleToggle.addEventListener('click', () => { teacherRoleToggle.setAttribute('aria-checked', String(teacherRoleToggle.getAttribute('aria-checked') !== 'true')); renderTeacherSchedule(); });
+    document.getElementById('teacher-batch-open').addEventListener('click', showTeacherBatch);
+    teacherBatchStatus.addEventListener('change', renderTeacherBatch);
+    document.getElementById('teacher-batch-refresh').addEventListener('click', renderTeacherBatch);
+    teacherBatchSend.addEventListener('click', sendTeacherBatch);
+    teacherBatchDialog.addEventListener('click', event => {
+      const button = event.target.closest('[data-teacher-send-row]');
+      if (button && !button.disabled) sendTeacherBatch(button.dataset.teacherSendRow);
+    });
+    teacherSendConfirmSubmit.addEventListener('click', confirmTeacherBatchSend);
+    for (const button of teacherSendConfirm.querySelectorAll('.dialog-close, [data-cancel-teacher-send]')) {
+      button.addEventListener('click', () => { teacherConfirmation = null; teacherSendConfirm.close(); });
+    }
+    teacherSendConfirm.addEventListener('cancel', () => { teacherConfirmation = null; });
+    teacherBatchDialog.addEventListener('close', () => { teacherConfirmation = null; if (teacherSendConfirm.open) teacherSendConfirm.close(); });
+    teacherBatchDialog.addEventListener('change', event => {
+      if (!event.target.matches('[data-teacher-zone]')) return;
+      const row = teacherReminderRows().find(row => row.businessId === event.target.dataset.teacherZone);
+      if (row && !row.prior && !teacherReminderBusy() && teacherTimeZones.some(zone => zone.id === event.target.value)) {
+        teacherDraftZones.set(row.businessId, event.target.value); renderTeacherBatch();
+      }
+    });
+    for (const button of teacherBatchDialog.querySelectorAll('.dialog-close, [data-close-teacher-batch]')) button.addEventListener('click', () => teacherBatchDialog.close());
+    document.querySelector('main').appendChild(feedback);
+
+    function setCurrentLink(allLinks, current) {
+      for (const link of allLinks) {
+        if (link === current) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    }
+
+    function robotLatest(groups) {
+      const times = groups.flatMap(group => group.records.filter(record => record.result === 'success').map(record => record.sentAt));
+      return times.length ? formatSendTime(Math.max(...times)) : '—';
+    }
+
+    function showHostedGroups(robot, requestedPage = 1) {
+      if (!canAccessRobot(robot)) return;
+      const dialog = document.getElementById('hosted-groups-dialog');
+      const groups = customerGroups.filter(group => group.robot === robot.name);
+      const pageSize = 20;
+      const pageCount = Math.max(1, Math.ceil(groups.length / pageSize));
+      const page = Math.max(1, Math.min(requestedPage, pageCount));
+      const pageGroups = groups.slice((page - 1) * pageSize, page * pageSize);
+      const pageNumbers = [...new Set([1, pageCount, page - 2, page - 1, page, page + 1, page + 2])]
+        .filter(number => number >= 1 && number <= pageCount).sort((a, b) => a - b);
+      document.getElementById('hosted-groups-title').textContent = '托管群列表';
+      document.getElementById('hosted-groups-body').innerHTML = `
+        <dl class="detail-meta">${descriptionFields([['机器人企微账号', robot.account], ['归属员工', ownerLabel(robot)]])}</dl>
+        <div class="group-table-scroll"><table class="data-table" aria-label="托管群列表">
+          <thead><tr><th scope="col">群名称</th><th scope="col">群标签</th><th scope="col">群主</th></tr></thead>
+          <tbody>${pageGroups.map(group => `<tr><td>${escapeHTML(group.name)}</td><td>${escapeHTML(group.tag || '—')}</td>
+              <td>${escapeHTML(formatPerson(group.owner) || '—')}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">暂无托管群</td></tr>'}</tbody>
+        </table></div>
+        <nav class="hosted-pagination" aria-label="托管群列表分页">
+          <span class="muted" aria-live="polite">共 ${groups.length} 条，每页 ${pageSize} 条</span>
+          <button type="button" class="action" data-hosted-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>上一页</button>
+          ${pageNumbers.map((number, index) => `${index > 0 && number - pageNumbers[index - 1] > 1 ? '<span aria-hidden="true">…</span>' : ''}<button type="button" class="action" data-hosted-page="${number}" aria-label="第 ${number} 页" ${number === page ? 'aria-current="page"' : ''}>${number}</button>`).join('')}
+          <button type="button" class="action" data-hosted-page="${page + 1}" ${page === pageCount ? 'disabled' : ''}>下一页</button>
+        </nav>`;
+      for (const button of dialog.querySelectorAll('[data-hosted-page]')) {
+        button.onclick = () => showHostedGroups(robot, Number(button.dataset.hostedPage));
+      }
+      for (const button of dialog.querySelectorAll('.dialog-close, .dialog-footer button')) button.onclick = () => dialog.close();
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function editRobotScenes(robot) {
+      if (!canAccessRobot(robot)) return;
+      editorTitle.textContent = '消息场景配置';
+      const hostedCount = customerGroups.filter(group => group.robot === robot.name).length;
+      editorBody.innerHTML = `
+        <p><strong>${escapeHTML(robot.name)}</strong></p>
+        <p class="impact">保存后应用于此机器人托管的全部 ${hostedCount} 个群</p>
+        ${scenes.map(scene => `<section class="detail-scene" style="padding:12px">
+          <label><input type="checkbox" name="scene" value="${scene.id}" ${robot.sceneIds.includes(scene.id) ? 'checked' : ''}> ${escapeHTML(scene.name)}</label>
+          <p class="muted">${escapeHTML(triggerLabel(scene))} · ${scene.enabled ? '全局已启用' : '全局未启用'}</p>
+        </section>`).join('')}`;
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        const values = new FormData(editorForm);
+        robot.sceneIds = scenes.filter(scene => values.getAll('scene').includes(scene.id)).map(scene => scene.id);
+        saveSettings('机器人消息场景配置已保存');
+      };
+      editor.showModal();
+    }
+
+    function searchSingleSelectField({ id, name, label, placeholder, optionsLabel }) {
+      return `<div class="form-row"><label for="${id}">${label}（必填）</label>
+        <div class="employee-select">
+          <input id="${id}" class="field" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+            aria-expanded="false" aria-controls="${id}-options" autocomplete="off" placeholder="${placeholder}" required>
+          <input type="hidden" name="${name}">
+          <div id="${id}-options" class="employee-options" role="listbox" aria-label="${optionsLabel}" hidden></div>
+        </div></div>`;
+    }
+
+    function setupSearchSingleSelect({ id, name, items, label, searchText = label, emptyText, invalidText, openOnFocus = true }) {
+      const selection = document.getElementById(id);
+      const options = document.getElementById(`${id}-options`);
+      const hiddenValue = editorForm.elements.namedItem(name);
+      let selectedId = '';
+      let matched = [];
+      let activeIndex = -1;
+      function closeOptions() {
+        options.hidden = true;
+        selection.setAttribute('aria-expanded', 'false');
+        selection.removeAttribute('aria-activedescendant');
+      }
+      function highlight(index) {
+        activeIndex = index;
+        for (const [position, option] of [...options.querySelectorAll('[role=option]')].entries()) {
+          option.classList.toggle('is-active', position === index);
+        }
+        const active = options.querySelector('.is-active');
+        if (active) {
+          selection.setAttribute('aria-activedescendant', active.id);
+          if (active.offsetTop < options.scrollTop) options.scrollTop = active.offsetTop;
+          else if (active.offsetTop + active.offsetHeight > options.scrollTop + options.clientHeight) {
+            options.scrollTop = active.offsetTop + active.offsetHeight - options.clientHeight;
+          }
+        } else selection.removeAttribute('aria-activedescendant');
+      }
+      function renderOptions() {
+        const query = selectedId ? '' : selection.value.trim().toLowerCase();
+        matched = items.filter(item => searchText(item).toLowerCase().includes(query));
+        options.innerHTML = matched.map(item =>
+          `<button type="button" role="option" tabindex="-1" id="${id}-option-${item.id}" data-select-id="${item.id}" aria-selected="${item.id === selectedId}">${escapeHTML(label(item))}</button>`).join('') || `<div class="empty" role="status">${emptyText}</div>`;
+        options.hidden = false;
+        selection.setAttribute('aria-expanded', 'true');
+        highlight(matched.findIndex(item => item.id === selectedId));
+      }
+      function choose(item) {
+        if (!item) return;
+        selectedId = item.id;
+        hiddenValue.value = selectedId;
+        selection.value = label(item);
+        selection.setCustomValidity('');
+        closeOptions();
+      }
+      selection.addEventListener('focus', () => { selection.select(); if (openOnFocus) renderOptions(); });
+      selection.addEventListener('click', renderOptions);
+      selection.addEventListener('input', () => {
+        selectedId = '';
+        hiddenValue.value = '';
+        selection.setCustomValidity('');
+        renderOptions();
+      });
+      selection.addEventListener('blur', closeOptions);
+      options.addEventListener('mousedown', event => event.preventDefault());
+      options.addEventListener('click', event => {
+        const option = event.target.closest('[data-select-id]');
+        if (option) choose(items.find(item => item.id === option.dataset.selectId));
+      });
+      selection.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (options.hidden) renderOptions();
+          if (matched.length) highlight(activeIndex < 0
+            ? (event.key === 'ArrowDown' ? 0 : matched.length - 1)
+            : (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + matched.length) % matched.length);
+        } else if (event.key === 'Enter' && !options.hidden) {
+          event.preventDefault();
+          choose(matched[activeIndex]);
+        } else if (event.key === 'Escape' && !options.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeOptions();
+        }
+      });
+      return {
+        validate() {
+          const selected = items.find(item => item.id === selectedId);
+          selection.setCustomValidity(selected ? '' : invalidText);
+          if (!selected) { selection.reportValidity(); selection.focus(); }
+          return selected;
+        },
+      };
+    }
+
+    function employeeSelectField() {
+      return searchSingleSelectField({ id: 'owner-employee', name: 'ownerEmployeeId', label: '归属员工',
+        placeholder: '输入姓名或工号搜索并选择', optionsLabel: '员工' });
+    }
+
+    function setupEmployeeSelect() {
+      return setupSearchSingleSelect({ id: 'owner-employee', name: 'ownerEmployeeId', items: employees,
+        label: formatPerson, searchText: employee => `${employee.name} ${employee.employeeNumber}`,
+        emptyText: '未找到匹配员工', invalidText: '请选择有效的归属员工。' });
+    }
+
+    function editRobotOwner(robot) {
+      if (!isAdmin() || !robot || !robots.includes(robot)) return;
+      editorTitle.textContent = '更换归属人';
+      editorBody.innerHTML = `
+        <dl class="detail-meta">${descriptionFields([['机器人名称', robot.name], ['当前归属员工', ownerLabel(robot)]])}</dl>
+        ${employeeSelectField()}
+        <p class="muted">保存后，新归属员工可查看此机器人及其托管群，原归属员工将失去访问权限。托管群和消息配置继续保留。</p>`;
+      const employeeSelect = setupEmployeeSelect();
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        if (!isAdmin() || !robots.includes(robot)) return;
+        const employee = employeeSelect.validate();
+        if (!employee) return;
+        robot.ownerEmployeeId = employee.id;
+        saveSettings('机器人归属员工已更新');
+      };
+      editor.showModal();
+    }
+
+    function addRobotAccount() {
+      if (!isAdmin()) return;
+      const available = robotAccountOptions.filter(option => !robots.some(robot => robot.account === option.account));
+      editorTitle.textContent = '新增机器人企微号';
+      editorBody.innerHTML = searchSingleSelectField({ id: 'robot-account', name: 'robotAccountId', label: '企微号',
+        placeholder: '搜索并选择企微号', optionsLabel: '企微号' }) + employeeSelectField();
+      const accountSelect = setupSearchSingleSelect({ id: 'robot-account', name: 'robotAccountId', items: available,
+        label: option => option.account, emptyText: '暂无匹配的可添加企微号', invalidText: '请选择有效的企微号。', openOnFocus: false });
+      const employeeSelect = setupEmployeeSelect();
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        if (!isAdmin()) return;
+        const account = accountSelect.validate();
+        if (!account) return;
+        const employee = employeeSelect.validate();
+        if (!employee) return;
+        if (robots.some(robot => robot.account === account.account)) {
+          showFeedback('该企微号已添加，请选择其他企微号', true);
+          return;
+        }
+        robots.push({ id: `robot-${nextRobotId++}`, name: account.name, account: account.account,
+          state: account.state, ownerEmployeeId: employee.id, sceneIds: [] });
+        saveSettings('机器人企微号已新增');
+      };
+      editor.showModal();
+      document.getElementById('robot-account').focus();
+    }
+
+    function deleteRobotAccount(robot) {
+      if (!isAdmin() || !robot || !robots.includes(robot)) return;
+      const groups = customerGroups.filter(group => group.robot === robot.name);
+      const impact = groups.length ? `\n将解除 ${groups.length} 个托管群的关联，群和历史消息记录保留，后续需重新绑定机器人。` : '';
+      if (!window.confirm(`确定删除机器人企微账号「${robot.account}」？${impact}`)) return;
+      for (const group of groups) {
+        delete group.robot;
+        delete group.state;
+      }
+      robots.splice(robots.indexOf(robot), 1);
+      updatePage();
+      showFeedback('机器人企微账号已删除');
+    }
+
+    function renderRobots(robotId) {
+      const robot = robots.find(item => item.id === robotId);
+      if (robotId && !canAccessRobot(robot)) {
+        robotsView.innerHTML = '<p class="empty">无权访问该机器人</p>';
+        return;
+      }
+      if (!robot) {
+        robotsView.innerHTML = `${isAdmin() ? '<div class="section-heading"><span></span><button type="button" class="action primary" id="add-robot-account">新增</button></div>' : ''}<div class="group-table-scroll"><table class="data-table robot-list" aria-label="机器人列表">
+          <thead><tr><th>机器人企微账号</th><th>归属员工</th><th>托管群数</th><th>最新发送时间</th>${isAdmin() ? '<th>操作</th>' : ''}</tr></thead>
+          <tbody>${visibleRobots().map(item => {
+            const groups = customerGroups.filter(group => group.robot === item.name);
+            return `<tr><td>${escapeHTML(item.account)}</td><td>${escapeHTML(ownerLabel(item))}</td>
+              <td><button type="button" class="text-action" data-hosted-groups="${item.id}" aria-label="查看${escapeHTML(item.name)}的托管群">${groups.length} 个</button></td>
+              <td>${robotLatest(groups)}</td>${isAdmin() ? `<td><div class="group-row-actions"><button type="button" class="text-action" data-change-owner="${item.id}">更换归属人</button><button type="button" class="text-action delete" data-delete-robot="${item.id}">删除</button></div></td>` : ''}</tr>`;
+          }).join('') || `<tr><td class="empty" colspan="${isAdmin() ? 5 : 4}">暂无归属你的机器人</td></tr>`}</tbody></table></div>`;
+        document.getElementById('add-robot-account')?.addEventListener('click', addRobotAccount);
+        for (const button of robotsView.querySelectorAll('[data-delete-robot]')) {
+          button.addEventListener('click', () => deleteRobotAccount(robots.find(item => item.id === button.dataset.deleteRobot)));
+        }
+        for (const button of robotsView.querySelectorAll('[data-change-owner]')) {
+          button.addEventListener('click', () => editRobotOwner(robots.find(item => item.id === button.dataset.changeOwner)));
+        }
+        for (const button of robotsView.querySelectorAll('[data-hosted-groups]')) {
+          button.addEventListener('click', () => showHostedGroups(robots.find(item => item.id === button.dataset.hostedGroups)));
+        }
+        return;
+      }
+      const groups = customerGroups.filter(group => group.robot === robot.name);
+      robotsView.innerHTML = `
+        <div class="section-heading"><a class="text-action" href="${robotRoute()}">‹ 返回机器人列表</a></div>
+        <dl class="detail-meta">${descriptionFields([['机器人名称', robot.name], ['机器人企微账号', robot.account], ['归属员工', ownerLabel(robot)], ['状态', robotStates[robot.state]]])}</dl>
+        <section class="detail-section">
+          <div class="section-heading"><h3>托管群 · ${groups.length} 个</h3><button type="button" class="action primary" id="add-hosted-groups">添加托管群</button></div>
+          <div class="group-table-scroll"><table class="data-table" aria-label="托管群列表">
+            <thead><tr><th>群名称</th><th>群标签</th><th>客户信息</th><th>专属班主任</th><th>已启用场景</th><th>最新发送时间</th><th>操作</th></tr></thead>
+            <tbody>${groups.map(group => `<tr><td>${escapeHTML(group.name)}</td><td>${escapeHTML(group.tag || '—')}</td>
+              <td>${escapeHTML(formatPerson(group.customer))}</td><td>${escapeHTML(formatPerson(group.classTeacher) || '—')}</td>
+              <td>${escapeHTML(enabledScenes(group).map(scene => scene.name).join('、') || '—')}</td><td>${robotLatest([group])}</td>
+              <td><div class="group-row-actions">
+                <a class="text-action" href="${groupRoute(group.id)}?robot=${robot.id}">群配置</a>
+                <a class="text-action" href="${groupRoute(group.id, 'records')}?robot=${robot.id}">消息记录</a>
+                <button class="text-action" type="button" data-transfer-group="${group.id}">更换机器人</button>
+              </div></td></tr>`).join('') || '<tr><td colspan="7" class="empty">暂无托管群</td></tr>'}</tbody>
+          </table></div>
+        </section>`;
+      document.getElementById('add-hosted-groups').addEventListener('click', () => editHosting(robot));
+      for (const button of robotsView.querySelectorAll('[data-transfer-group]')) {
+        button.addEventListener('click', () => editHosting(robot, customerGroups.find(group => group.id === button.dataset.transferGroup)));
+      }
+    }
+
+    function editHosting(robot, group) {
+      if (!canAccessRobot(robot) || (group && !canAccessGroup(group))) return;
+      editorTitle.textContent = group ? '更换机器人' : '添加托管群';
+      const available = customerGroups.filter(item => !item.robot && canAccessGroup(item));
+      editorBody.innerHTML = group
+        ? `<p>${escapeHTML(group.name)}</p><p class="muted">当前机器人 · ${escapeHTML(robot.name)}</p>
+            <label class="form-row">更换为<select class="field" name="robotId" required>
+            <option value="">请选择机器人</option>${visibleRobots().filter(item => item !== robot).map(item => `<option value="${item.id}">${escapeHTML(item.name)}（${robotStates[item.state]}）</option>`).join('')}</select></label>`
+        : `<p class="muted">托管机器人 · ${escapeHTML(robot.name)}</p>
+          ${available.map(item => `<label class="form-row"><input type="checkbox" name="groupId" value="${item.id}">${escapeHTML(item.name)}</label>`).join('') || '<p class="empty">暂无未托管的群</p>'}`;
+      editorForm.onsubmit = event => {
+        event.preventDefault();
+        const values = new FormData(editorForm);
+        const target = group ? robots.find(item => item.id === values.get('robotId')) : robot;
+        if (!canAccessRobot(target) || (group && !canAccessGroup(group))) { showFeedback('无权操作该机器人或客户群', true); return; }
+        const selected = group ? [group] : available.filter(item => values.getAll('groupId').includes(item.id));
+        if (!selected.length) { showFeedback('请至少选择一个群', true); return; }
+        if (group && !window.confirm(`确定将「${group.name}」的托管机器人更换为「${target.name}」？`)) return;
+        for (const item of selected) { item.robot = target.name; item.state = target.state; }
+        saveSettings(group ? '托管机器人已更换' : '托管群已添加');
+      };
+      editor.showModal();
+    }
+
+    function updatePage() {
+      const currentPath = window.location.hash.split('?')[0];
+      if (!currentPath || currentPath === routeBase || currentPath === `${routeBase}/sending`) {
+        window.history.replaceState(null, '', robotRoute());
+      }
+      const isTeacher = window.location.hash.startsWith('#class-teacher/');
+      if (teacherRetryConfirm.open) teacherRetryConfirm.close();
+      setWorkbenchChrome(isTeacher, currentPath);
+      if (teacherBatchDialog.open) teacherBatchDialog.close();
+      if (teacherSendConfirm.open) teacherSendConfirm.close();
+      teacherConfirmation = null;
+      if (isTeacher) {
+        for (const dialog of operations.querySelectorAll('dialog[open]')) dialog.close();
+        previewSnapshot = null; tagPanel.hidden = true; operations.hidden = true;
+        if (!teacherTodo.hidden) {
+          document.title = '待办 - 班主任工作台';
+        } else if (!teacherGroupMessages.hidden) {
+          document.title = '企微群自动发消息记录 - 班主任工作台';
+          renderTeacherMessageRecords();
+        } else if (!teacherMessageCenter.hidden) {
+          document.title = '消息中心 - 班主任工作台';
+        } else {
+          document.title = '学员课表 - 班主任工作台';
+          renderTeacherSchedule();
+        }
+        return;
+      }
+      const [path, query] = window.location.hash.split('?');
+      const robotId = new URLSearchParams(query).get('robot');
+      const showConfig = path === `${routeBase}/config`;
+      const showGroupTags = path === `${routeBase}/tags`;
+      const [detailId, detailView] = path.startsWith(groupRouteBase) ? path.slice(groupRouteBase.length).split('/') : [];
+      const showRobots = path === `${routeBase}/robots` || path.startsWith(groupRouteBase);
+      const showCustomerGroups = showConfig || showRobots || showGroupTags;
+      const activeLink = links[showCustomerGroups ? 1 : 0];
+      setCurrentLink(links, activeLink);
+      pageName.textContent = activeLink.textContent;
+      tagPanel.hidden = showCustomerGroups;
+      operations.hidden = !showCustomerGroups;
+      document.title = `${activeLink.textContent} - 千寻工作台`;
+      if (sendPreview.open) sendPreview.close();
+      previewSnapshot = null;
+      if (messageHistory.open) messageHistory.close();
+      if (editor.open) editor.close();
+      const hostedDialog = document.getElementById('hosted-groups-dialog');
+      if (hostedDialog.open) hostedDialog.close();
+      if (groupSceneDetail.open) groupSceneDetail.close();
+      const detailGroup = customerGroups.find(group => group.id === detailId);
+      const closedGroup = !detailGroup && groupDetail.open ? groupDetail.dataset.group : null;
+      if (closedGroup) groupDetail.close();
+      if (!showCustomerGroups) return;
+      setCurrentLink([robotsTab, groupTagsTab], showGroupTags ? groupTagsTab : showRobots ? robotsTab : null);
+      const originGroupId = showConfig ? new URLSearchParams(query).get('group') : null;
+      const requestedGroupId = detailId || originGroupId;
+      const requestedGroup = customerGroups.find(group => group.id === requestedGroupId);
+      if ((requestedGroupId && !canAccessGroup(requestedGroup)) || (robotId && !canAccessRobot(robots.find(robot => robot.id === robotId)))) {
+        if (groupDetail.open) groupDetail.close();
+        groupDetailBody.innerHTML = '';
+        configView.hidden = true;
+        groupTagsView.hidden = true;
+        robotsView.hidden = false;
+        robotsView.innerHTML = '<p class="empty">无权访问该机器人或客户群，请返回机器人管理。</p>';
+        return;
+      }
+
+      robotsView.hidden = !showRobots;
+      configView.hidden = !showConfig;
+      groupTagsView.hidden = !showGroupTags;
+      if (showRobots) groupReturnRoute = robotRoute(robotId);
+      if (showGroupTags) {
+        renderGroupTags();
+        return;
+      }
+      if (showRobots) {
+        renderRobots(robotId);
+        if (detailGroup) renderGroupDetail(detailGroup, detailView);
+        else if (closedGroup) {
+          const previousRoute = groupRoute(closedGroup, groupDetail.dataset.view);
+          const previousGroupLink = robotId && Array.from(robotsView.querySelectorAll('a')).find(link =>
+            link.getAttribute('href') === `${previousRoute}?robot=${robotId}`);
+          (previousGroupLink || robotsTab).focus();
+        }
+        return;
+      }
+      if (showConfig) {
+        const params = new URLSearchParams(query);
+        const scene = scenes.find(item => item.id === params.get('scene')) || scenes[0];
+        const originGroup = customerGroups.find(group => group.id === params.get('group'));
+        renderConfig(scene, originGroup);
+        return;
+      }
+    }
+
+    function closeGroupDetail() {
+      window.location.replace(groupReturnRoute);
+    }
+    groupDetail.querySelector('.dialog-close').addEventListener('click', closeGroupDetail);
+    groupDetail.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeGroupDetail();
+    });
+    for (const button of groupSceneDetail.querySelectorAll('button')) {
+      button.addEventListener('click', () => groupSceneDetail.close());
+    }
+    editorForm.addEventListener('input', event => {
+      if (typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity('');
+    });
+    editor.querySelector('.dialog-close').addEventListener('click', () => editor.close());
+    document.getElementById('editor-cancel').addEventListener('click', () => editor.close());
+    for (const button of document.querySelectorAll('[data-cancel-tag-delete]')) {
+      button.addEventListener('click', () => document.getElementById('delete-group-tag-dialog').close());
+    }
+    toggle.addEventListener('click', () => {
+      submenu.hidden = !submenu.hidden;
+      toggle.setAttribute('aria-expanded', String(!submenu.hidden));
+    });
+    window.addEventListener('hashchange', updatePage);
+    updatePage();
+  </script>
+</body>
+</html>

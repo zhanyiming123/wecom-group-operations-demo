@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>企微群标签侧边栏 · 交互原型</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#303030;background:#e9ebee;font-synthesis:none;--blue:#1e90ff;--line:#e7e7e7}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:4px}[hidden]{display:none!important}
+.workspace{width:min(1440px,calc(100% - 48px));min-width:880px;height:calc(100dvh - 48px);min-height:680px;margin:24px auto;background:#fff;border:1px solid #d9dce0;box-shadow:0 8px 32px #17233b12;display:flex;flex-direction:column}
+.top{height:82px;flex:none;border-bottom:1px solid #e8e9eb;padding:15px 26px;display:flex;align-items:center;justify-content:space-between}.top h1{font-size:19px;margin:0 0 3px;font-weight:600}.top p{color:#90959c;margin:0;font-size:13px}.top-more{font-size:23px;letter-spacing:4px;color:#59616c}.main{display:flex;flex:1;min-height:0}.chat{background:#f7f8fa;flex:1;display:flex;flex-direction:column;min-width:0}.messages{padding:42px 30px;flex:1;color:#535b66}.day{text-align:center;color:#a1a7ae;font-size:12px;margin:5px 0 38px}.person{font-size:12px;color:#9198a1;margin-bottom:8px}.bubble{background:#fff;border:1px solid #edeff1;border-radius:4px;padding:11px 15px;display:inline-block;color:#39414a}.msg{margin-bottom:27px}.compose{height:150px;background:#fff;border-top:1px solid #e9eaec;padding:16px 24px;color:#9aa0a8;letter-spacing:8px;font-size:19px}
+.sidebar{width:400px;flex:none;border-left:1px solid #e5e7eb;position:relative;isolation:isolate;background:#f1f2f5;overflow:hidden;display:flex;flex-direction:column}.sidebar-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;column-gap:6px;flex:none;padding:0 12px;background:#fff;border-bottom:1px solid #e7e7e7}.sidebar-tab,.tabs-toggle{min-width:0;min-height:44px;border:0;background:none;padding:0;white-space:nowrap;font-size:14px;line-height:1.5;color:#777c82}.sidebar-tab{position:relative;text-align:left}.sidebar-tab[aria-selected="true"]{color:#171b20;font-weight:600}.sidebar-tab[aria-selected="true"]:after{content:"";position:absolute;left:0;right:8px;bottom:0;height:2px;background:var(--blue)}.tabs-toggle{grid-column:5;grid-row:1;color:#2086ff;display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:13px}.tabs-toggle svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.5}.sidebar-tabs.is-collapsed .sidebar-tab[aria-selected="false"]{display:none}.sidebar-tabs.is-collapsed .tabs-toggle svg{transform:rotate(180deg)}.sidebar-content{flex:1;min-height:0;overflow:auto;padding:12px}.card{background:white;border-radius:5px}.tag-card{padding:15px 18px 25px;min-height:108px}.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.section-title h2{font-size:17px;line-height:1.5;margin:0;font-weight:600}.edit{border:0;background:none;color:#929292;padding:0;display:inline-flex;align-items:center;gap:5px;font-size:14px;line-height:1.5}.edit svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5}.tags,.choices{display:flex;flex-wrap:wrap;gap:9px 7px}.tag,.choice{display:inline-flex;align-items:center;justify-content:center;min-height:29px;border:1px solid #e5e5e5;border-radius:4px;padding:3px 13px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.tag,.choice.selected{border-color:#cdddF9;background:#f2f9ff;color:var(--blue)}.empty{color:#999;font-size:14px;padding:4px 0}
+.overlay{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;background:rgb(0 0 0 / 48%)}.dialog{width:100%;height:62%;min-height:min(440px,100%);max-height:100%;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -2px 8px #00000003}.dialog-head{position:relative;display:flex;align-items:center;justify-content:center;flex:none;min-height:62px;padding:20px 45px 14px}.dialog-head h2{margin:0;font-size:17px;font-weight:600;line-height:1.5}.close{position:absolute;right:18px;top:22px;width:20px;height:20px;border:0;background:none;padding:0;color:#bfbfbf;display:grid;place-items:center}.close svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.6}.dialog-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:3px 20px 12px;scrollbar-width:thin;scrollbar-color:#e7e7e7 transparent}.choice{background:#f7f7f7;color:#5f5f5f}.choice:hover{border-color:#bdd8fc}.dialog-footer{flex:none;padding:11px 20px max(7px,env(safe-area-inset-bottom));background:#fff}.save{width:100%;height:49px;padding:0 16px;border:0;border-radius:2px;background:var(--blue);color:white;font-size:15px}.save:hover{background:#1685ef}.toast{position:absolute;z-index:3;left:50%;top:24px;transform:translateX(-50%);padding:9px 16px;background:#303030eF;color:#fff;border-radius:4px;font-size:13px;white-space:nowrap;pointer-events:none}
+@media(max-width:880px){.workspace{width:100%;min-width:0;height:100dvh;min-height:0;margin:0;border:0;box-shadow:none}.top,.chat{display:none}.main{height:100%}.sidebar{width:100%;border:0}.sidebar-content{padding:12px}.dialog{height:62%;min-height:min(420px,100%)}}
+@media(prefers-reduced-motion:no-preference){.overlay:not([hidden]) .dialog{animation:slide-in .2s ease-out}@keyframes slide-in{from{transform:translateY(25px);opacity:.75}to{transform:translateY(0);opacity:1}}}
+</style>
+</head>
+<body>
+<div class="workspace">
+  <header class="top"><div><h1>企微-微伴&amp;唯寻项目对接</h1><p>外部群聊</p></div><div class="top-more" aria-hidden="true">•••</div></header>
+  <div class="main">
+    <section class="chat" aria-label="群聊示意"><div class="messages"><div class="day">昨天 10:43</div><div class="msg"><div class="person">唯寻项目组</div><div class="bubble">群标签的使用方式，大家可以在右侧栏查看和编辑。</div></div><div class="msg"><div class="person">项目对接人</div><div class="bubble">收到，我们会根据群聊类型选择对应标签。</div></div></div><div class="compose" aria-hidden="true">☺　⌁　▧　☷　···</div></section>
+    <aside class="sidebar" aria-label="群侧边栏">
+      <nav class="sidebar-tabs" id="sidebar-tabs" role="tablist" aria-label="侧栏应用">
+        <button class="sidebar-tab" id="tab-overview" type="button" role="tab" aria-selected="false" aria-controls="other-tab-panel" tabindex="-1">客户概况</button>
+        <button class="sidebar-tab" id="tab-replies" type="button" role="tab" aria-selected="false" aria-controls="other-tab-panel" tabindex="-1">快捷回复</button>
+        <button class="sidebar-tab" id="tab-profile" type="button" role="tab" aria-selected="false" aria-controls="other-tab-panel" tabindex="-1">客户画像</button>
+        <button class="sidebar-tab" id="tab-code" type="button" role="tab" aria-selected="false" aria-controls="other-tab-panel" tabindex="-1">一客一码</button>
+        <button class="sidebar-tab" id="tab-tools" type="button" role="tab" aria-selected="false" aria-controls="other-tab-panel" tabindex="-1">运营工具</button>
+        <button class="sidebar-tab" id="tab-management" type="button" role="tab" aria-selected="true" aria-controls="management-panel" tabindex="0">群管理</button>
+        <button class="tabs-toggle" id="tabs-toggle" type="button" aria-expanded="true" aria-label="收起 tab 栏"><span id="tabs-toggle-label">收起</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 8 4-4 4 4"/></svg></button>
+      </nav>
+      <div class="sidebar-content" id="sidebar-content">
+        <div id="management-panel" role="tabpanel" aria-labelledby="tab-management">
+        <section class="card tag-card" aria-labelledby="tags-title"><div class="section-title"><h2 id="tags-title">群标签</h2><button class="edit" id="edit" type="button" aria-haspopup="dialog" aria-controls="tag-dialog" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5 3-3 4 4-3 3M12.5 3.5l-9 9-.8 4.8 4.8-.8 9-9M12.5 3.5l4 4M2 20h17" transform="translate(0 0) scale(.85)"/></svg>编辑</button></div><div id="current-tags" class="tags"></div></section>
+        </div>
+        <section id="other-tab-panel" role="tabpanel" aria-labelledby="tab-overview" hidden><p class="empty">暂无内容</p></section>
+      </div>
+      <div class="overlay" id="overlay" hidden>
+        <section class="dialog" id="tag-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">
+          <header class="dialog-head"><h2 id="dialog-title">给群聊打标签</h2><button class="close" id="close" aria-label="关闭" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 3 14 14M17 3 3 17"/></svg></button></header>
+          <div class="dialog-body" id="dialog-body"><div id="choices" class="choices" role="group" aria-label="全部群标签"></div></div>
+          <footer class="dialog-footer"><button class="save" id="save" type="button">保存</button></footer>
+        </section>
+      </div>
+      <div class="toast" id="toast" role="status" hidden>群标签已保存</div>
+    </aside>
+  </div>
+</div>
+<script>
+const tags = [
+  {id:'student-feedback', name:'学员反馈群'},
+  {id:'bei', name:'贝友会'},
+  {id:'xing', name:'星友会'},
+  {id:'rui', name:'瑞友会'},
+  {id:'free', name:'免费群'},
+  {id:'host', name:'主播群'},
+  {id:'inactive', name:'不运营'},
+  {id:'trial', name:'成交-试听类'},
+  {id:'planning', name:'成交-规划类'},
+  {id:'course', name:'成交-课程类'},
+  {id:'suspected-spv', name:'疑似SPV'},
+  {id:'blocked', name:'已被封群'},
+  {id:'spv', name:'SPV'},
+  {id:'left', name:'拉群后退群'}
+];
+let saved = new Set(['student-feedback']);
+let draft = new Set();
+let toastTimer;
+const $ = id => document.getElementById(id);
+
+function renderCurrent() {
+  const box = $('current-tags');
+  box.replaceChildren();
+  for (const tag of tags) {
+    if (!saved.has(tag.id)) continue;
+    const item = document.createElement('span');
+    item.className = 'tag';
+    item.textContent = tag.name;
+    box.append(item);
+  }
+  if (!saved.size) {
+    const empty = document.createElement('span');
+    empty.className = 'empty';
+    empty.textContent = '暂无群标签';
+    box.append(empty);
+  }
+}
+
+function renderChoices() {
+  const box = $('choices');
+  box.replaceChildren();
+  for (const tag of tags) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice';
+    button.dataset.tagId = tag.id;
+    button.textContent = tag.name;
+    const syncChoice = () => {
+      const selected = draft.has(tag.id);
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    };
+    button.addEventListener('click', () => {
+      if (draft.has(tag.id)) draft.delete(tag.id);
+      else draft.add(tag.id);
+      syncChoice();
+    });
+    syncChoice();
+    box.append(button);
+  }
+}
+
+function openEditor() {
+  draft = new Set(saved);
+  renderChoices();
+  clearTimeout(toastTimer);
+  $('toast').hidden = true;
+  $('overlay').hidden = false;
+  $('edit').setAttribute('aria-expanded', 'true');
+  $('sidebar-content').inert = true;
+  $('sidebar-tabs').inert = true;
+  document.querySelector('.top').inert = true;
+  document.querySelector('.chat').inert = true;
+  $('dialog-body').scrollTop = 0;
+  $('tag-dialog').focus();
+}
+
+function closeEditor() {
+  $('overlay').hidden = true;
+  $('edit').setAttribute('aria-expanded', 'false');
+  $('sidebar-content').inert = false;
+  $('sidebar-tabs').inert = false;
+  document.querySelector('.top').inert = false;
+  document.querySelector('.chat').inert = false;
+  $('edit').focus();
+}
+
+const sidebarTabs = [...document.querySelectorAll('.sidebar-tab')];
+function selectTab(tab) {
+  for (const item of sidebarTabs) {
+    const selected = item === tab;
+    item.setAttribute('aria-selected', String(selected));
+    item.tabIndex = selected ? 0 : -1;
+  }
+  const management = tab.id === 'tab-management';
+  $('management-panel').hidden = !management;
+  $('other-tab-panel').hidden = management;
+  $('other-tab-panel').setAttribute('aria-labelledby', tab.id);
+}
+for (const tab of sidebarTabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    if ($('sidebar-tabs').classList.contains('is-collapsed')) return;
+    const index = sidebarTabs.indexOf(tab);
+    let next;
+    if (event.key === 'ArrowRight') next = sidebarTabs[(index + 1) % sidebarTabs.length];
+    if (event.key === 'ArrowLeft') next = sidebarTabs[(index + sidebarTabs.length - 1) % sidebarTabs.length];
+    if (event.key === 'Home') next = sidebarTabs[0];
+    if (event.key === 'End') next = sidebarTabs[sidebarTabs.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next);
+    next.focus();
+  });
+}
+$('tabs-toggle').addEventListener('click', () => {
+  const collapsed = $('sidebar-tabs').classList.toggle('is-collapsed');
+  $('tabs-toggle').setAttribute('aria-expanded', String(!collapsed));
+  $('tabs-toggle-label').textContent = collapsed ? '展开' : '收起';
+  $('tabs-toggle').setAttribute('aria-label', (collapsed ? '展开' : '收起') + ' tab 栏');
+});
+$('edit').addEventListener('click', openEditor);
+$('close').addEventListener('click', closeEditor);
+$('overlay').addEventListener('click', event => {
+  if (event.target === $('overlay')) closeEditor();
+});
+$('save').addEventListener('click', () => {
+  saved = new Set(draft);
+  renderCurrent();
+  closeEditor();
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2200);
+});
+document.addEventListener('keydown', event => {
+  if ($('overlay').hidden) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeEditor();
+  }
+  if (event.key === 'Tab') {
+    const items = [...$('tag-dialog').querySelectorAll('button,input')];
+    const first = items[0], last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === $('tag-dialog'))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || active === $('tag-dialog'))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+});
+renderCurrent();
+</script>
+</body>
+</html>
